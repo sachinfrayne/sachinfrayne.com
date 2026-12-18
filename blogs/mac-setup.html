@@ -82,12 +82,12 @@ cd ~/Source/mac-setup
             A repo like this also works as a diary. The commit history shows when I added Podman, when I dropped JetBrains and Gradle, and when I swapped the Excel viewer in VS Code. The history answers questions I used to answer from memory, like "why is this on my machine?"
           </p>
           <p>
-            It also covers the parts of my workflow that are not packages. The repo keeps my global Claude Code instructions and a status line that shows the current directory and git branch. Those files live with the rest of the setup, so a new machine gets the same working habits as the old one.
+            It also covers the parts of my workflow that are not packages. The repo keeps my global Claude Code instructions and its default settings. Those files live with the rest of the setup, so a new machine gets the same working habits as the old one.
           </p>
 
           <h2>What I would do differently</h2>
           <p>
-            The README still contains a placeholder clone URL, so anyone following it today would clone the wrong repository. The first thing I would fix is that link. I would also add a short note on the expected output of <code>--verify</code>, so a new reader knows what a healthy machine looks like.
+            The README shipped with a placeholder clone URL, so anyone who followed it would have cloned the wrong repository. Strangers clone a repo like this, so its first command has to work, and a check now fails the lint if the placeholder comes back. I would also add a short note on the expected output of <code>--verify</code>, so a new reader knows what a healthy machine looks like.
           </p>
           <p>
             The setup is for my machine, not a general tool. It assumes Homebrew, a specific set of editors, and my own folder layout. That is fine, because the value is in the pattern, not in the list.

@@ -56,7 +56,7 @@
 
           <h2>Why Rust</h2>
           <p>
-            The main reasons were practical. A Rust build is a single static binary with no JVM to install, and the container image is 139 MB. The engine code sits behind one trait, <code>BenchmarkEngine</code>, so adding another engine means implementing that trait rather than changing the harness. The stack is tokio for async work, the official <code>qdrant-client</code> crate, Arrow and Parquet for data, and plotters for the charts.
+            The main reasons were practical. A Rust build is a single binary with no JVM to install. The container image is 139 MB, almost all of it the Debian slim base the binary runs on. The engine code sits behind one trait, <code>BenchmarkEngine</code>, so adding another engine means implementing that trait rather than changing the harness. The stack is tokio for async work, the official <code>qdrant-client</code> crate, Arrow and Parquet for data, and plotters for the charts.
           </p>
           <p>
             It is also Rust because Qdrant itself is written in Rust, so the benchmark client and the server it measures share a language.
@@ -115,7 +115,7 @@
           <p>Three things are clear from the data:</p>
           <ul>
             <li>Bigger graphs raise the recall ceiling and cost more to build. Only the 48 / 400 build reaches 0.99.</li>
-            <li>At low recall the smaller graphs are faster. The 16 / 100 build leads below about 0.65 recall. The 8 / 64 build is the slowest at every recall of 0.75 and above, and it cannot exceed 0.84.</li>
+            <li>At low recall the default graph is fastest. The 16 / 100 build leads below about 0.65 recall, ahead of the smaller 8 / 64 build. The 8 / 64 build is the slowest at every recall of 0.75 and above, and it cannot exceed 0.84.</li>
             <li>Within a build, <code>hnsw_ef</code> traces the usual curve. Recall climbs and throughput falls, steeply at the high-recall end. For the default build, <code>hnsw_ef=10</code> gave recall of about 0.47 at roughly 14,000 to 15,600 QPS.</li>
           </ul>
 
@@ -130,7 +130,7 @@
           <h2>Read these caveats before quoting numbers</h2>
           <ul>
             <li><strong>This is not a hardware benchmark.</strong> It ran on a laptop, in a 4 vCPU Podman VM, with Qdrant and the client competing for the same CPUs. The absolute QPS and latency are not what Qdrant reaches on server hardware. The shapes and the ordering of the builds are the useful part.</li>
-            <li><strong>It is a single run with visible noise.</strong> Repeating the sweep moved individual points by 10 to 15%.</li>
+            <li><strong>The table comes from one run, and the noise is visible.</strong> Repeating the sweep moved individual points by 10 to 15%.</li>
             <li><strong>The highest QPS values may be limited by the client.</strong> I did not check them against a faster client, so read them as a floor on what Qdrant served in this setup.</li>
             <li><strong>It is not an ann-benchmarks result.</strong> The dataset is the same, but the client, concurrency, and hardware are different.</li>
             <li><strong>It covers Qdrant only.</strong> There is no comparison with another engine here, and I would not read one into it.</li>
@@ -138,7 +138,7 @@
 
           <h2>Try it yourself</h2>
           <p>
-            You need Docker with Compose v2. You do not need Rust, Python, or a Qdrant install:
+            You need git and Docker with Compose v2. You do not need Rust, Python, or a Qdrant install:
           </p>
           <pre><code>git clone https://github.com/sachinfrayne/jingra && cd jingra
 benchmarks/glove-100-hnsw/run.sh quick    # one build, 8 hnsw_ef values, a few minutes
