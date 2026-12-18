@@ -139,7 +139,10 @@ PUT /collections/recipes/index
 { "field_name": "minutes", "field_schema": "integer" }
 
 PUT /collections/recipes/index
-{ "field_name": "description", "field_schema": "text" }</code></pre>
+{ "field_name": "description", "field_schema": "text" }
+
+PUT /collections/recipes/index
+{ "field_name": "vegetarian", "field_schema": "bool" }</code></pre>
           <p>
             Do this before you load the data, so the schema is settled from the start. Qdrant also accepts index definitions after points are loaded. In my test, an index created on 200 existing points covered all of them, and the filter returned the same results once it was ready. The docs go further, though: an index added later does not get the filter-aware HNSW edges until you rebuild the HNSW index. So create payload indexes before you ingest data where you can, and treat a late index as a cost you have to pay.
           </p>
@@ -210,7 +213,7 @@ PUT /collections/recipes/index
   ]
 }</code></pre>
           <p>
-            Then ask for what you want in plain language, with a hard filter on the fields you indexed. This query asks for a quick, vegetarian Thai dish, and Qdrant applies the filter alongside the vector search:
+            Then ask for what you want in plain language, with a hard filter on the fields you indexed. This query asks for a quick, vegetarian Thai dish. The text carries the meaning, and the filter makes Thai, under 30 minutes, and vegetarian hard requirements that Qdrant applies alongside the vector search:
           </p>
           <pre><code>POST /collections/recipes/points/query
 {
@@ -221,13 +224,14 @@ PUT /collections/recipes/index
   "filter": {
     "must": [
       { "key": "cuisine", "match": { "value": "thai" } },
-      { "key": "minutes", "range": { "lt": 30 } }
+      { "key": "minutes", "range": { "lt": 30 } },
+      { "key": "vegetarian", "match": { "value": true } }
     ]
   },
   "limit": 3
 }</code></pre>
           <p>
-            That is the whole example: one collection, three indexes, and two requests. Load the rest of the recipes the same way, and the query will use the same filter logic on all of them.
+            That is the whole example: one collection, four indexes, and two requests. Load the rest of the recipes the same way, and the query will use the same filter logic on all of them.
           </p>
 
 

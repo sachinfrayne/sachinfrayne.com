@@ -43,7 +43,7 @@ Strict mode rejects any search that filters on a field without an index. That ke
 
 ## Step 2: Declare the indexes
 
-Declare an index for every field you want to filter on. Run each of these three requests separately.
+Declare an index for every field you want to filter on. Run each of these four requests separately.
 
 ```http
 PUT /collections/recipes/index
@@ -58,6 +58,11 @@ PUT /collections/recipes/index
 ```http
 PUT /collections/recipes/index
 { "field_name": "description", "field_schema": "text" }
+```
+
+```http
+PUT /collections/recipes/index
+{ "field_name": "vegetarian", "field_schema": "bool" }
 ```
 
 ## Step 3: Load a recipe
@@ -91,7 +96,7 @@ Load more recipes the same way, with a new `id` each time. Qdrant embeds each te
 
 ## Step 4: Search with a filter
 
-This query asks for something quick and vegetarian for dinner. Qdrant embeds the question, then keeps only Thai dishes under 30 minutes before ranking the rest.
+This query asks for something quick and vegetarian for dinner. Qdrant embeds the question, then keeps only vegetarian Thai dishes under 30 minutes before ranking the rest.
 
 ```http
 POST /collections/recipes/points/query
@@ -103,7 +108,8 @@ POST /collections/recipes/points/query
   "filter": {
     "must": [
       { "key": "cuisine", "match": { "value": "thai" } },
-      { "key": "minutes", "range": { "lt": 30 } }
+      { "key": "minutes", "range": { "lt": 30 } },
+      { "key": "vegetarian", "match": { "value": true } }
     ]
   },
   "limit": 3,

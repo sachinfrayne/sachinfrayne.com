@@ -66,7 +66,7 @@ benchmarks/quantization/run.sh quick    # 5 variants, a few minutes
 benchmarks/quantization/run.sh          # all 16 variants and the full sweep
 open benchmarks/quantization/work/report/report.html</code></pre>
           <p>
-            Only Docker is required. Python, Rust, and Qdrant all run in containers.
+            You need only git and Docker. Python, Rust, and Qdrant all run in containers. The last line uses the macOS <code>open</code> command. On Linux, open the file in your browser instead.
           </p>
 
           <h2>What Gets Compared</h2>
@@ -117,7 +117,7 @@ open benchmarks/quantization/work/report/report.html</code></pre>
 
           <h2>What the Example Shows, and What It Does Not</h2>
           <p>
-            The shipped example uses 5,000 DBpedia entities and 200 held-out queries. The vectors come from OpenAI <code>text-embedding-3-large</code> at 1536 dimensions, from the MIT-licensed Hugging Face dataset <code>Qdrant/dbpedia-entities-openai3-text-embedding-3-large-1536-1M</code>, which contains only vectors and ids. One full run took about 3.5 minutes once the Docker images were built. These are results from this example:
+            The shipped example uses 5,000 DBpedia entities and 200 held-out queries. The vectors come from OpenAI <code>text-embedding-3-large</code> at 1536 dimensions, from the MIT-licensed Hugging Face dataset <code>Qdrant/dbpedia-entities-openai3-text-embedding-3-large-1536-1M</code>. The example keeps only the ids and the vectors, and leaves out the entity titles and text that the dataset also holds. One full run took about 3.5 minutes once the Docker images were built. These are results from this example:
           </p>
           <ul>
             <li>At 1 bit per dimension, TurboQuant reached a best recall of 0.997, against 0.964 for binary quantization. Binary with 8-bit queries (asymmetric) reached 0.995.</li>
@@ -129,7 +129,7 @@ open benchmarks/quantization/work/report/report.html</code></pre>
             The example does not show what you should choose. At 5,000 vectors, search is nearly exact and fast for every method, so it demonstrates the workflow, not the answer. Your data decides.
           </p>
           <p>
-            Keep these limits in mind as well. Speeds moved about 10 to 15% between two identical runs. In one pair, 4-bit TurboQuant measured 16,216 and then 14,286 queries per second, while recall stayed nearly the same, so treat close speeds as equal. The runs were on a laptop, with Qdrant and the client sharing Docker's CPUs, so they are not production speeds. The memory figures are estimates from bits per dimension, not measurements. And recall here means closeness to exact search, or to your own labels, and nothing more.
+            Keep these limits in mind as well. Speeds moved about 10 to 15% between two identical runs. In one pair of runs, the same 4-bit TurboQuant setting measured 16,216 and then 14,286 queries per second, while recall stayed nearly the same. The figures above come from the second run, so treat close speeds as equal. The runs were on a laptop, with Qdrant and the client sharing Docker's CPUs, so they are not production speeds. The memory figures are estimates from bits per dimension, not measurements. And recall here means closeness to exact search, or to your own labels, and nothing more.
           </p>
 
           <h2>Next Steps</h2>
