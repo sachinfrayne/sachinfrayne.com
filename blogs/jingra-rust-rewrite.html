@@ -31,24 +31,27 @@
           </p>
           <h1>Rewriting jingra in Rust: What Real Testing Caught</h1>
           <p class="post-lede">I rewrote jingra, my benchmark harness for vector search, in Rust. It is public now, the benchmark runs with one command and only Docker installed, and I want people to try it and tell me what breaks.</p>
+          <p><em>Updated 21 December 2026 for jingra 1.0, a redesign with new commands and one experiment file. The sweep results below are from a new run.</em></p>
         </header>
 
         <div class="post-body">
           <p>
-            jingra started as a Java tool for comparing vector search engines. It supported Elasticsearch, OpenSearch, and Qdrant. The new version, 0.3.0, is a rewrite in Rust. It is narrowed to Qdrant for now, but it has an engine interface so other engines can come back later.
+            jingra started as a Java tool for comparing vector search engines. It supported Elasticsearch, OpenSearch, and Qdrant. The Rust version is a new tool, built for Qdrant only.
           </p>
           <p>
-            The code is at <a href="https://github.com/sachinfrayne/jingra">github.com/sachinfrayne/jingra</a>, and the release is at <a href="https://github.com/sachinfrayne/jingra/releases/tag/v0.3.0">v0.3.0</a>. The release is source only. There are no binaries or container images to download yet, so you build it yourself. The version number continues from the Java line, but the Rust program is not compatible with the 0.2.x Java releases, so treat it as a new tool.
+            The code is at <a href="https://github.com/sachinfrayne/jingra">github.com/sachinfrayne/jingra</a>, and the current release is <a href="https://github.com/sachinfrayne/jingra/releases/tag/v1.0.0">v1.0.0</a>. The release is source only. There are no binaries or container images to download yet, so you build it yourself, or let the benchmark scripts build the container for you. It is MIT licensed.
           </p>
 
           <h2>What jingra does</h2>
           <p>
-            One YAML config drives three commands:
+            One YAML file describes an experiment: the vectors and queries, the correct answers, the collection builds to compare (HNSW settings, quantization, storage type), and the query settings to sweep. Five commands work from it:
           </p>
           <ul>
-            <li><code>jingra load</code> creates the collection, then ingests a Parquet or NDJSON dataset in parallel. The collection schema is passed straight to Qdrant's REST API, so new Qdrant options work without a code change.</li>
-            <li><code>jingra bench</code> runs a warmup round and then measured rounds across a grid of parameters. It records recall, precision, F1, MRR, latency percentiles, and throughput.</li>
-            <li><code>jingra report</code> reads the results back and writes a CSV plus recall vs throughput and recall vs latency charts.</li>
+            <li><code>jingra check</code> validates the file and lists every problem at once, without contacting Qdrant.</li>
+            <li><code>jingra ingest</code> creates each build's collection and loads a Parquet or JSON Lines dataset in parallel. Build options are passed to Qdrant unchanged, so new Qdrant options work without a code change.</li>
+            <li><code>jingra measure</code> runs a warmup round and then measured rounds for every query setting. It records recall, precision, F1, MRR, latency percentiles, and throughput.</li>
+            <li><code>jingra run</code> does both, one build at a time.</li>
+            <li><code>jingra report</code> reads the results back and writes a CSV, a summary at a target recall, and recall vs throughput and recall vs latency charts.</li>
           </ul>
           <p>
             Results are written through the <code>object_store</code> crate, so they can go to a local folder or to S3, GCS, or Azure Blob. That matters because jingra is meant to run as a Kubernetes Job, and a finished pod's filesystem disappears with it.
@@ -56,7 +59,7 @@
 
           <h2>Why Rust</h2>
           <p>
-            The main reasons were practical. A Rust build is a single binary with no JVM to install. The container image is 139 MB, almost all of it the Debian slim base the binary runs on. The engine code sits behind one trait, <code>BenchmarkEngine</code>, so adding another engine means implementing that trait rather than changing the harness. The stack is tokio for async work, the official <code>qdrant-client</code> crate, Arrow and Parquet for data, and plotters for the charts.
+            The main reasons were practical. A Rust build is a single binary with no JVM to install. The container image is 144 MB, most of it the Debian slim base the binary runs on. The stack is tokio for async work, the official <code>qdrant-client</code> crate, Arrow and Parquet for data, and plotters for the charts.
           </p>
           <p>
             It is also Rust because Qdrant itself is written in Rust, so the benchmark client and the server it measures share a language.
@@ -64,7 +67,7 @@
 
           <h2>What real testing caught</h2>
           <p>
-            Most of the useful lessons came from running the tool against a real server, not from the unit tests, which passed early on. Several of the problems were in my own harness, and finding them is the reason the current version is worth trusting.
+            Most of the useful lessons came from running the tool against a real server, not from the unit tests, which passed early on. Several of the problems were in my own harness. These came from the first Rust version. jingra 1.0 was written again from a specification, and it handles all three.
           </p>
           <p>
             My first end-to-end run reported "ingested 200 documents" and then "final count: 0". My upsert had not asked Qdrant to wait until the write was applied, so the count ran before the data was there. Adding <code>wait=true</code> fixed it. The mocks had passed, and the real container exposed the problem.
@@ -84,10 +87,10 @@
 
           <h2>The HNSW sweep</h2>
           <p>
-            To show the tool working, I ran a tuning sweep on the GloVe-100 dataset. It has 1,183,514 real word vectors, each with 100 dimensions, and uses cosine distance. The dataset is <code>glove-100-angular</code> from <a href="https://ann-benchmarks.com">ann-benchmarks</a>, and the HDF5 file is at <a href="http://ann-benchmarks.com/glove-100-angular.hdf5">ann-benchmarks.com/glove-100-angular.hdf5</a>. It holds three tables: <code>train</code> (the vectors), <code>test</code> (the 10,000 queries), and <code>neighbors</code> (the precomputed exact nearest neighbors, used as ground truth).
+            To show the tool working, I ran a tuning sweep on the GloVe-100 dataset. It has 1,183,514 real word vectors, each with 100 dimensions, and uses cosine distance. The dataset is <code>glove-100-angular</code> from <a href="https://ann-benchmarks.com">ann-benchmarks</a>. The benchmark downloads the HDF5 file from a <a href="https://huggingface.co/datasets/hhy3/ann-datasets">copy on Hugging Face</a>, because ann-benchmarks.com was unreachable when I reran it. It holds three tables: <code>train</code> (the vectors), <code>test</code> (the 10,000 queries), and <code>neighbors</code> (the precomputed exact nearest neighbors, used as ground truth).
           </p>
           <p>
-            Each of four HNSW graph builds was swept over 19 values of <code>hnsw_ef</code>, the query-time setting that controls how hard each search looks. That is 76 measured points. Qdrant 1.18.0 ran with its default settings, apart from the HNSW parameters under test. Each point ran one warmup round and then three measured rounds of 10,000 queries, using four concurrent workers.
+            Each of four HNSW graph builds was swept over 19 values of <code>hnsw_ef</code>, the query-time setting that controls how hard each search looks. That is 76 measured points. Qdrant 1.20.3 ran with its default settings, apart from the HNSW parameters under test. Each point ran one warmup round and then three measured rounds of 10,000 queries, using four concurrent workers.
           </p>
 
           <img src="../images/jingra-rust-rewrite.jpg" alt="Recall vs throughput chart for four HNSW builds of Qdrant on GloVe-100. Each line is one build, and the bold line marks that build's best trade-offs." />
@@ -102,10 +105,10 @@
               </tr>
             </thead>
             <tbody>
-              <tr><td>8 / 64</td><td>0.840</td><td>1,685</td><td>1.3 min</td></tr>
-              <tr><td>16 / 100 (Qdrant default)</td><td>0.946</td><td>1,295</td><td>2.7 min</td></tr>
-              <tr><td>32 / 200</td><td>0.986</td><td>881</td><td>5.2 min</td></tr>
-              <tr><td>48 / 400</td><td>0.996</td><td>592</td><td>13.3 min</td></tr>
+              <tr><td>8 / 64</td><td>0.843</td><td>1,847</td><td>1.1 min</td></tr>
+              <tr><td>16 / 100 (Qdrant default)</td><td>0.946</td><td>1,390</td><td>2.4 min</td></tr>
+              <tr><td>32 / 200</td><td>0.986</td><td>857</td><td>4.8 min</td></tr>
+              <tr><td>48 / 400</td><td>0.996</td><td>731</td><td>11.5 min</td></tr>
             </tbody>
           </table>
 
@@ -115,13 +118,13 @@
           <p>Three things are clear from the data:</p>
           <ul>
             <li>Bigger graphs raise the recall ceiling and cost more to build. Only the 48 / 400 build reaches 0.99.</li>
-            <li>At low recall the default graph is fastest. The 16 / 100 build leads below about 0.65 recall, ahead of the smaller 8 / 64 build. The 8 / 64 build is the slowest at every recall of 0.75 and above, and it cannot exceed 0.84.</li>
-            <li>Within a build, <code>hnsw_ef</code> traces the usual curve. Recall climbs and throughput falls, steeply at the high-recall end. For the default build, <code>hnsw_ef=10</code> gave recall of about 0.47 at roughly 14,000 to 15,600 QPS.</li>
+            <li>At low recall the default graph is fastest. The 16 / 100 build leads below about 0.5 recall, ahead of the smaller 8 / 64 build. The 8 / 64 build is the slowest at every recall of 0.7 and above, and it cannot get past about 0.84.</li>
+            <li>Within a build, <code>hnsw_ef</code> traces the usual curve. Recall climbs and throughput falls, steeply at the high-recall end. For the default build, <code>hnsw_ef=10</code> gave recall of about 0.47 at roughly 13,500 to 15,600 QPS across runs.</li>
           </ul>
 
           <h2>The claim I cannot make</h2>
           <p>
-            The most useful result is one I had to back away from. Between recall 0.7 and 0.97, the order of the 16 / 100, 32 / 200, and 48 / 400 builds is not a finding. I ran the sweep twice on identical settings. At recall 0.90, the 48 / 400 build was 12% faster than 32 / 200 the first time, and 14% slower the second time. Differences of about 15% between neighboring builds are run-to-run noise.
+            The most useful result is one I had to back away from. Between recall 0.7 and 0.97, the order of the 16 / 100, 32 / 200, and 48 / 400 builds is not a finding. I have now run the sweep four times on identical settings. At recall 0.90, the 48 / 400 build was 12% faster than 32 / 200 the first time, 14% slower the second time, then 8% and 29% faster. Differences of about 15% between neighboring builds are run-to-run noise.
           </p>
           <p>
             An early draft of the README claimed that bigger graphs are faster above 0.8, 0.85, and 0.9. Each version of that claim was checked against the data, weakened, and finally dropped. What survives is the recall ceilings, the index times, and the low-recall ordering. A benchmark result that changed when I repeated it is a good reason to keep the repeat runs in the report.
@@ -153,9 +156,9 @@ benchmarks/glove-100-hnsw/run.sh          # the full sweep, about 40 minutes</co
           <h2>What I would like feedback on</h2>
           <ul>
             <li><strong>Does the quick run work on your machine?</strong> If it fails, the error output is the most useful thing you can send me.</li>
-            <li><strong>Is the config clear?</strong> The collection schema goes straight to Qdrant's REST API, so a bad option shows up as a Qdrant error. Tell me where that is confusing.</li>
+            <li><strong>Is the experiment file clear?</strong> Build options go straight to Qdrant's REST API, so a bad option shows up as a Qdrant error. Tell me where that is confusing.</li>
             <li><strong>Run the full sweep on server hardware.</strong> I would like to see whether the shapes hold up on a machine where Qdrant and the client do not share CPUs.</li>
-            <li><strong>Which engine should come back first?</strong> The trait is there, and the next one should be the one people actually need.</li>
+            <li><strong>Should other engines come back?</strong> jingra 1.0 is built for Qdrant only. If you need another engine, tell me which one.</li>
           </ul>
           <p>
             Open an issue at <a href="https://github.com/sachinfrayne/jingra/issues">github.com/sachinfrayne/jingra/issues</a>, or tell me what you found. Thank you for trying it.
