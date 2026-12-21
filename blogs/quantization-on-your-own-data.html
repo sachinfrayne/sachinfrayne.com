@@ -29,7 +29,8 @@
             <time datetime="2026-12-04">4 December 2026</time>
           </p>
           <h1>Which Quantization Should You Use? Test It on Your Own Vectors</h1>
-          <p class="post-lede">Qdrant offers several quantization methods, and each one trades memory for recall in a different way. The right one depends on your embeddings, your queries, and how much accuracy you can give up. jingra 0.4.0 lets you measure that on your own data.</p>
+          <p class="post-lede">Qdrant offers several quantization methods, and each one trades memory for recall in a different way. The right one depends on your embeddings, your queries, and how much accuracy you can give up. jingra lets you measure that on your own data.</p>
+          <p><em>Updated 21 December 2026 for jingra 1.0: the commands are the same, and the example results below are from a new run.</em></p>
         </header>
 
         <div class="post-body">
@@ -38,7 +39,7 @@
             The question "which quantization should I use?" has no general answer. A method can be nearly lossless on one embedding model and unacceptable on another. Public benchmarks run on someone else's vectors cannot settle that for yours.
           </p>
           <p>
-            jingra 0.4.0 ships a quantization benchmark that you run on your own vectors. It needs no code, takes a few minutes, and runs entirely on your machine, so your data never leaves it. If you have not seen jingra before, <a href="https://sachinfrayne.com/blogs/jingra-rust-rewrite.html">the earlier post introduces the tool and its HNSW benchmark</a>. This one is about the quantization benchmark.
+            jingra ships a quantization benchmark that you run on your own vectors. It needs no code, takes a few minutes, and runs entirely on your machine, so your data never leaves it. If you have not seen jingra before, <a href="https://sachinfrayne.com/blogs/jingra-rust-rewrite.html">the earlier post introduces the tool and its HNSW benchmark</a>. This one is about the quantization benchmark.
           </p>
 
           <h2>Prepare Your Files</h2>
@@ -54,7 +55,7 @@
             You do not need correct answers to start. The run computes the exact top results for every query by brute force and saves them in <code>golden/</code>. If you have your own relevance labels, such as human judgments, put them in <code>golden/</code> instead.
           </p>
           <p>
-            The run includes a built-in check. Before anything else is measured, an exact search on full-precision vectors must reproduce the golden answers, with recall 1.0, or the run stops. With your own labels, exact search cannot be expected to match them. In that case the run does not stop. It reports the best recall any variant can reach as a ceiling, so you know how far each method is from the labels you gave it.
+            The run includes a built-in check. After the sweep and before the report, an exact search on full-precision vectors must reproduce the golden answers, with recall 1.0, or the run stops with an error and no report. With your own labels, exact search cannot be expected to match them. In that case the run does not stop. It reports the best recall any variant can reach as a ceiling, so you know how far each method is from the labels you gave it.
           </p>
 
           <h2>Run It</h2>
@@ -117,19 +118,19 @@ open benchmarks/quantization/work/report/report.html</code></pre>
 
           <h2>What the Example Shows, and What It Does Not</h2>
           <p>
-            The shipped example uses 5,000 DBpedia entities and 200 held-out queries. The vectors come from OpenAI <code>text-embedding-3-large</code> at 1536 dimensions, from the MIT-licensed Hugging Face dataset <code>Qdrant/dbpedia-entities-openai3-text-embedding-3-large-1536-1M</code>. The example keeps only the ids and the vectors, and leaves out the entity titles and text that the dataset also holds. One full run took about 3.5 minutes once the Docker images were built. These are results from this example:
+            The shipped example uses 5,000 DBpedia entities and 200 held-out queries. The vectors come from OpenAI <code>text-embedding-3-large</code> at 1536 dimensions, from the MIT-licensed Hugging Face dataset <code>Qdrant/dbpedia-entities-openai3-text-embedding-3-large-1536-1M</code>. The example keeps only the ids and the vectors, and leaves out the entity titles and text that the dataset also holds. One full run took about 1.5 minutes once the Docker images were built. These are results from this example:
           </p>
           <ul>
-            <li>At 1 bit per dimension, TurboQuant reached a best recall of 0.997, against 0.964 for binary quantization. Binary with 8-bit queries (asymmetric) reached 0.995.</li>
-            <li>At 2 bits per dimension, TurboQuant reached 0.9995, and binary reached 0.984.</li>
-            <li><code>turbo16</code> matched float32 at 1.000 with half the memory. <code>float16</code> reached 0.9985, <code>turbo8</code> reached 0.998, and <code>turbo4</code> reached 0.963.</li>
-            <li>Product quantization reached full recall but was the slowest. It ran 5,556 queries per second at recall 0.95, against 8,219 for float32 and 11,100 to 15,000 for the scalar, TurboQuant, and binary variants that reached 0.95.</li>
+            <li>At 1 bit per dimension, TurboQuant reached a best recall of 0.996, against 0.964 for binary quantization. Binary with 8-bit queries (asymmetric) reached 0.995.</li>
+            <li>At 2 bits per dimension, TurboQuant reached 1.000, and binary reached 0.9845.</li>
+            <li><code>turbo16</code> came close to float32, at 0.9995 with half the memory. <code>float16</code> reached 0.9985, <code>turbo8</code> reached 0.998, and <code>turbo4</code> reached 0.963.</li>
+            <li>Product quantization reached full recall but was the slowest. It ran 5,233 queries per second at recall 0.95, against 8,313 for float32 and 12,500 to 14,900 for the scalar, TurboQuant, and binary variants that reached 0.95.</li>
           </ul>
           <p>
             The example does not show what you should choose. At 5,000 vectors, search is nearly exact and fast for every method, so it demonstrates the workflow, not the answer. Your data decides.
           </p>
           <p>
-            Keep these limits in mind as well. Speeds moved about 10 to 15% between two identical runs. In one pair of runs, the same 4-bit TurboQuant setting measured 16,216 and then 14,286 queries per second, while recall stayed nearly the same. The figures above come from the second run, so treat close speeds as equal. The runs were on a laptop, with Qdrant and the client sharing Docker's CPUs, so they are not production speeds. The memory figures are estimates from bits per dimension, not measurements. And recall here means closeness to exact search, or to your own labels, and nothing more.
+            Keep these limits in mind as well. Speeds moved about 10 to 15% between two identical runs. In one pair of runs, the same 4-bit TurboQuant setting measured 16,216 and then 14,286 queries per second, while recall stayed nearly the same. The figures above come from a later run with jingra 1.0 on Qdrant 1.20.3, so treat close speeds as equal. The runs were on a laptop, with Qdrant and the client sharing Docker's CPUs, so they are not production speeds. The memory figures are estimates from bits per dimension, not measurements. And recall here means closeness to exact search, or to your own labels, and nothing more.
           </p>
 
           <h2>Next Steps</h2>
