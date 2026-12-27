@@ -407,6 +407,37 @@ h4 {
   text-underline-offset: 3px;
 }
 
+/* A picture of a video that opens it on YouTube. */
+.post-body .video {
+  position: relative;
+  display: block;
+  margin: 32px 0;
+}
+
+.post-body .video img {
+  display: block;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  margin: 0;
+}
+
+.post-body .video-label {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #c00;
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.post-body .video:hover .video-label,
+.post-body .video:focus-visible .video-label {
+  background: #900;
+}
+
 .post-body blockquote {
   margin: 32px 0;
   padding: 16px 24px;

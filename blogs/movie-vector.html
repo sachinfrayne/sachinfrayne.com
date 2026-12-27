@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="You remember a scene, not the title. I built a search engine over the subtitles, plots, and tags of 44,415 films that finds the movie from a vague description, on a laptop, with no LLM calls. Here is how it works and where it still fails." />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Sachin Frayne" />
+    <meta property="og:title" content="Finding a Movie You Can Only Half Remember" />
+    <meta property="og:description" content="You remember a scene, not the title. I built a search engine over the subtitles, plots, and tags of 44,415 films that finds the movie from a vague description, on a laptop, with no LLM calls. Here is how it works and where it still fails." />
+    <meta property="og:url" content="https://sachinfrayne.com/blogs/movie-vector.html" />
+    <meta property="og:image" content="https://sachinfrayne.com/images/movie-vector.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>Finding a Movie You Can Only Half Remember | Sachin Frayne</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container site-header-inner">
+        <a class="site-name" href="../index.html">Sachin Frayne</a>
+        <a href="../index.html#writing">All posts</a>
+      </div>
+    </header>
+
+    <main class="post">
+      <article>
+        <header class="post-header">
+          <p class="post-meta">
+            <time datetime="2026-12-27">27 December 2026</time>
+          </p>
+          <h1>Finding a Movie You Can Only Half Remember</h1>
+          <p class="post-lede">You remember a scene, not the title. I built a search engine that finds the movie anyway, from the subtitles, plots, and tags of 44,415 films. It runs on a laptop and never calls an LLM. This post walks through how it works, how well it does, and where it still fails.</p>
+        </header>
+
+        <div class="post-body">
+          <img src="../images/movie-vector.jpg" alt="An audience in a red-curtained cinema looks at an old film countdown with a question mark in the middle. The marquee says 'That movie where...' and a search box on the screen says 'guy runs across america'." />
+
+          <h2>"That movie where..."</h2>
+          <p>
+            You remember a guy running across America. You remember a line, a scene, or how it made you feel, and everything except the title. A normal movie search is no help, because the title is the one thing it wants from you.
+          </p>
+          <p>
+            Movie Vector takes the vague version instead:
+          </p>
+          <pre><code>$ uv run movie.py search "guy runs across america" --limit 1
+ 1. Forrest Gump (1994)  0.277  [dialogue] For the fourth time on his journey across America, Forrest Gump, ...</code></pre>
+          <p>
+            It searches 44,415 feature films, and everything runs on my laptop: the database, which is <a href="https://qdrant.tech">Qdrant</a>, and three small open-source models. The full code is in the <a href="https://github.com/sachinfrayne/demos/tree/main/movie-vector">demo repo on GitHub</a>, and this post links to the part of the code behind each step.
+          </p>
+          <p>
+            One rule shaped the whole design: no LLM calls when someone searches. You could ask a large model "what movie is this?", but you would pay for every question, from every user, forever. Here the knowledge goes into the index once per movie, and after that a search is only a search.
+          </p>
+
+          <h2>Four sources, joined by one ID</h2>
+          <p>
+            People remember movies in different ways, so I collected four kinds of text:
+          </p>
+          <ul>
+            <li><strong>What the characters say:</strong> subtitles from <a href="http://www.opensubtitles.org/">OpenSubtitles</a>, through the <a href="https://opus.nlpl.eu/datasets/OpenSubtitles">OPUS collection</a>.</li>
+            <li><strong>What happens:</strong> plots and article introductions from Wikipedia.</li>
+            <li><strong>What people call it:</strong> tags such as "time travel" that people added on <a href="https://grouplens.org/datasets/movielens/32m/">MovieLens</a>. More than half of the movies have some.</li>
+            <li><strong>The basics:</strong> titles, years, genres, and vote counts from <a href="https://developer.imdb.com/non-commercial-datasets/">IMDb</a>.</li>
+          </ul>
+          <p>
+            Everything is matched on the IMDb ID, never on the title, because there is more than one <em>The Mummy</em> and more than one <em>Bad Boys</em>.
+          </p>
+          <p>
+            The subtitles come as one 13.7 GB zip file, and I didn't want most of it. A zip keeps its list of files at the end, so the <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/download.py#L42">downloader reads that list over HTTP</a> and then <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/download.py#L89">fetches only the files it needs</a>, about 1.7 GB. A popular movie can have over 100 subtitle uploads, so it <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/download.py#L131">picks the one closest to the median size</a>. The largest is often the film twice, and the smallest is often half of it. Then it <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/download.py#L371">cleans out</a> the credits, links, and sound cues.
+          </p>
+
+          <h2>Cut it up and load it</h2>
+          <p>
+            A whole film's dialogue is far too long for an embedding model, so it is <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/ingest.py#L44">split into passages of about 150 words</a>. Plots are split the same way. That turns 44,415 movies into about 2.3 million points in <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/ingest.py#L111">one Qdrant collection</a>.
+          </p>
+          <p>
+            Text is stored for two kinds of search:
+          </p>
+          <ul>
+            <li><strong>Dense vectors</strong> capture meaning, so "prison" can match "jail".</li>
+            <li><strong>Sparse vectors</strong> (BM25) capture the exact words, which matter for names and quotes.</li>
+          </ul>
+          <p>
+            Dialogue and tags get both, plots get meaning, and titles get keywords. Loading it all takes about three hours on an Apple silicon Mac, and you do it once.
+          </p>
+
+          <h2>Meaning alone is not enough</h2>
+          <p>
+            I started with the obvious idea: embed the dialogue, embed the description, and find the nearest match. With the first 110 movies it looked great. With 44,415, "guy runs across america" returns <em>Guido</em>, then <em>Olympia</em> (a documentary about the 1936 Olympics), then the anime <em>Neo Tokyo</em>. Forrest is nowhere on the page. At that size, there is always some film whose characters happen to sound like your sentence.
+          </p>
+          <p>
+            Exact titles are no better. Search the dialogue by meaning for "The Breakfast Club" and the results include a 1977 film in which someone brings up breakfast. A model that looks for meaning doesn't know you typed a name.
+          </p>
+
+          <h2>Keywords alone are not enough either</h2>
+          <p>
+            If any film should win a keyword search, it is <em>Snakes on a Plane</em>. The title tells you everything, which is why Samuel L. Jackson <a href="https://time.com/archive/6919569/snakes-on-samuel-l-jackson/">wanted the part</a>. When the film was renamed <em>Pacific Air Flight 121</em> for a while, he and a lot of people on the internet complained until the snakes came back. The studio even <a href="https://www.latimes.com/archives/la-xpm-2006-aug-19-et-snakes19-story.html">shot extra scenes</a> with the fans' ideas in them. You probably know the line. This is the version they could show on TV:
+          </p>
+          <a class="video" href="https://www.youtube.com/watch?v=hc4aVX0yHws" target="_blank" rel="noopener">
+            <img src="https://i.ytimg.com/vi/hc4aVX0yHws/sddefault.jpg" alt="Watch on YouTube: the TV version of Samuel L. Jackson's famous line in Snakes on a Plane" loading="lazy" />
+            <span class="video-label" aria-hidden="true">&#9654;&#xFE0E; Watch on YouTube</span>
+          </a>
+          <p>
+            The film's subtitles mention snakes 53 times, more than all but one of the 44,415 films. So I searched the dialogue keywords for "snakes on a plane", and it came second. First place went to <em>Epic Movie</em>, a parody in which a Samuel L. Jackson lookalike shouts the famous line over and over until someone asks him why he keeps saying it.
+          </p>
+          <p>
+            Keyword search did its job. It found the passage that best matches the words, and it can't tell a film from a joke about that film. The full search, which you are about to see, puts the real one first.
+          </p>
+
+          <h2>Six searches in one query</h2>
+          <img src="../images/movie-vector-search.jpg" alt="Diagram of Movie Vector: the description 'guy runs across america' goes to six searches over dialogue, plot, title, and tags. Their results are fused and reranked, and Forrest Gump comes out first." />
+          <p>
+            So Movie Vector searches in six ways at once and lets them vote. This is the <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/search.py#L133">part of the code that builds the query</a>:
+          </p>
+          <pre><code>signals = [
+    (dense_vec, "dialogue", "dialogue"),
+    (sparse_vec, "dialogue_bm25", "dialogue"),
+    (dense_vec, "plot", "plot"),
+    (sparse_vec, "title_bm25", "movie"),
+    (dense_vec, "tags", "movie"),
+    (sparse_vec, "tags_bm25", "movie"),
+]</code></pre>
+          <p>
+            Each line is a vector, the field it searches, and the kind of point it looks at. Each search returns its best 200 points, and Qdrant merges the lists with <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/search.py#L149">Reciprocal Rank Fusion</a> (RRF). RRF ignores the scores, which can't be compared between a keyword search and a meaning search, and looks only at positions: a movie near the top of several lists beats a movie at the top of one. The plot list counts double, because plot was the strongest single search.
+          </p>
+          <p>
+            Then comes the biggest single improvement, and it has nothing to do with vectors. People mostly half remember movies that many people have seen. So the fused score is <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/search.py#L209">multiplied by a boost based on IMDb votes</a>. That formula runs inside Qdrant too, so all of this is <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/search.py#L159">a single request</a>.
+          </p>
+          <p>
+            You can look at the request yourself. This command <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/search.py#L169">prints it</a>, ready to paste into the console in the Qdrant dashboard:
+          </p>
+          <pre><code>uv run movie.py query "guy runs across america"</code></pre>
+
+          <h2>Read the best ones again</h2>
+          <p>
+            The first search is fast because it compares vectors that were made separately. A <strong>reranker</strong> is slower and more careful: it reads your description and a movie's text together, and scores how well they fit. It would take far too long over 44,415 movies, but it is fine for the best 50 to 100.
+          </p>
+          <p>
+            The reranker reads very literally, though, so it doesn't get the last word. <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/search.py#L241">Three orders vote</a>: the reranker's, the first search's, and popularity. A full search, including the reranker, takes under a second on my laptop.
+          </p>
+
+          <h2>Does it work?</h2>
+          <p>
+            I wrote down vague descriptions along with the movie each one should find, 112 in total, and <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/evaluate.py#L54">scored every method</a> against <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/judgments.json">the list</a>. "Top 10" is how often the right movie is on the first page of results.
+          </p>
+          <table>
+            <thead><tr><th>Search</th><th>Ranked first</th><th>Top 10</th></tr></thead>
+            <tbody>
+              <tr><td>Title keywords</td><td>4%</td><td>7%</td></tr>
+              <tr><td>Tags by meaning</td><td>3%</td><td>12%</td></tr>
+              <tr><td>Dialogue keywords</td><td>13%</td><td>33%</td></tr>
+              <tr><td>Dialogue by meaning</td><td>8%</td><td>35%</td></tr>
+              <tr><td>Tag keywords</td><td>25%</td><td>53%</td></tr>
+              <tr><td>Plot by meaning</td><td>26%</td><td>61%</td></tr>
+              <tr><td>All six, fused</td><td>20%</td><td>63%</td></tr>
+              <tr><td>All six, plus popularity</td><td>55%</td><td>84%</td></tr>
+              <tr><td><strong>All of that, plus the reranker</strong></td><td><strong>71%</strong></td><td><strong>95%</strong></td></tr>
+            </tbody>
+          </table>
+          <p>
+            95% looks wonderful, and you shouldn't quite believe it. Only 29 of the 112 descriptions were written by people. I asked Claude, an AI model, to write the other 83, and they are tidier than real memories. Split them up and the picture changes:
+          </p>
+          <table>
+            <thead><tr><th>Descriptions written by</th><th>Ranked first</th><th>Top 10</th></tr></thead>
+            <tbody>
+              <tr><td>People (29)</td><td>9</td><td>23</td></tr>
+              <tr><td>Claude (83)</td><td>70</td><td>83</td></tr>
+            </tbody>
+          </table>
+          <p>
+            For real people, that is about four in five in the top 10, and one in three in first place. I also used these same descriptions to choose the settings, which flatters the numbers. A <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/holdout.json">second set of 29</a> that I kept aside got 27 into the top 10, but Claude wrote those as well. The honest summary is that it works well on tidy descriptions, and fairly well on real ones.
+          </p>
+
+          <h2>What it still can't find</h2>
+          <ul>
+            <li>"guy gets super powers after putting an object on his face and says smoking" should be <em>The Mask</em>.</li>
+            <li>"no social skills but really good with maths" should be <em>Rain Man</em>.</li>
+            <li>"weird creatures ganging up and fighting in the space" should be <em>Guardians of the Galaxy</em>.</li>
+          </ul>
+          <p>
+            A friend would get all three. The search struggles because the words people remember are often not the words in the movie's own text, and a description this loose fits a lot of other films too. The popularity boost has a cost as well: if the movie you half remember is an obscure one, famous films will push it down.
+          </p>
+          <p>
+            Two things I tried also taught me something:
+          </p>
+          <ul>
+            <li><strong>Tags from people beat text from a model.</strong> I had a local LLM write "how people might remember it" sentences for the 2,245 most popular movies. 14 searches got better and 13 got worse, so I removed them. The MovieLens tags moved three more movies into the top 10, and they stayed.</li>
+            <li><strong>A bigger embedding model is not automatic.</strong> On an early set of 17 descriptions, searching plots only, an open model ten times the size put 9 movies in the top 10 instead of 8.</li>
+          </ul>
+
+          <h2>Bring your own embeddings</h2>
+          <p>
+            I chose small, free models so that anyone can run this. Your results will vary with the model you pick. I haven't tested the large hosted models, and I expect the best of them to do better than mine, especially on the vaguest descriptions. <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/config.py#L25">The model is one setting</a>. Change it, load the data again, and use the same list of descriptions to see whether it helped.
+          </p>
+
+          <h2>Try it</h2>
+          <p>
+            You need <a href="https://docs.astral.sh/uv/">uv</a> and Docker or Podman. This loads the 1,000 most popular movies, which took about six minutes on my laptop. The full set takes about five hours:
+          </p>
+          <pre><code>git clone https://github.com/sachinfrayne/demos.git
+cd demos/movie-vector
+docker compose up -d
+uv sync
+uv run movie.py download --limit 1000
+uv run movie.py ingest --limit 1000
+uv run movie.py search "guy runs across america"</code></pre>
+          <p>
+            The <a href="https://github.com/sachinfrayne/demos/blob/main/movie-vector/README.md">README</a> covers the full set, filters by <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/search.py#L53">genre, year, and actor</a>, and <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/search.py#L292">"more like this" recommendations</a>. The datasets are for personal and research use, so check their licenses, which are listed there, before you build anything commercial.
+          </p>
+
+          <h2>Version 2 needs your bad memory</h2>
+          <p>
+            The subtitle archive I used stops in 2018, so this version has never heard of <em>Barbie</em> or <em>Oppenheimer</em>. <strong>Version 2 will add the modern movies.</strong>
+          </p>
+          <p>
+            It also needs a harder test, and you have just seen why: an AI's idea of a vague description is not vague enough. I want the way you would really describe a movie to a friend, half wrong and missing the important part. Any movie counts, old or new.
+          </p>
+          <p>
+            <a href="https://docs.google.com/forms/d/e/1FAIpQLSe9OpNKSkxtbi18Hmzc2Us7lEB-NeTj3mqTxZYVyt5NBTdbmQ/viewform"><strong>Send me your vague movie description</strong></a>. It is two questions, with no sign-in and no email address. I will use the answers to test version 2, and I will publish how it does.
+          </p>
+        </div>
+      </article>
+
+      <p class="post-footer-link"><a href="../index.html#writing">&larr; Back to all posts</a></p>
+    </main>
+  </body>
+</html>
