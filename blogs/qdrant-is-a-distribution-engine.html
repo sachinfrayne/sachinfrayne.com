@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Qdrant spreads a collection over many machines so it can hold more, answer faster, and keep working when a node is down. Here is how that works, what it costs, and a cluster you can break and fix yourself." />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Sachin Frayne" />
+    <meta property="og:title" content="Qdrant Is a Distribution Engine" />
+    <meta property="og:description" content="Qdrant spreads a collection over many machines so it can hold more, answer faster, and keep working when a node is down. Here is how that works, what it costs, and a cluster you can break and fix yourself." />
+    <meta property="og:url" content="https://sachinfrayne.com/blogs/qdrant-is-a-distribution-engine.html" />
+    <meta property="og:image" content="https://sachinfrayne.com/images/qdrant-is-a-distribution-engine.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>Qdrant Is a Distribution Engine | Sachin Frayne</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container site-header-inner">
+        <a class="site-name" href="../index.html">Sachin Frayne</a>
+        <a href="../index.html#writing">All posts</a>
+      </div>
+    </header>
+
+    <main class="post">
+      <article>
+        <header class="post-header">
+          <p class="post-meta">
+            <time datetime="2026-12-29">29 December 2026</time>
+          </p>
+          <h1>Qdrant Is a Distribution Engine</h1>
+          <p class="post-lede">One machine has a limit on how much it can hold, how much work it can do at once, and how long it can go without a restart. A bigger machine moves the first two limits and does nothing for the third. Qdrant takes the other road and spreads a collection over several identical machines. A cluster is harder to run than one machine, but it grows further, keeps answering while a node is down, and because every node is the same, growing it is simpler than you might expect. This post covers both sides, with a cluster you can break and fix yourself.</p>
+        </header>
+
+        <div class="post-body">
+          <img src="../images/qdrant-is-a-distribution-engine.jpg" alt="Diagram of a three-node Qdrant cluster with six shards, each stored on two nodes. Node 3 is stopped and its copies are dead, but every shard still has an active copy on node 1 or node 2, so search still answers." />
+
+          <h2>One machine is a single point of everything</h2>
+          <p>
+            The <a href="qdrant-is-a-storage-engine.html">Storage Engine post</a> was about one collection on one machine: what you store, how much memory it takes, and how to get the schema right. That is a fine place to start, and for many projects it is enough. But a single machine has three hard limits, and sooner or later one of them shows up.
+          </p>
+          <ul>
+            <li><strong>Room.</strong> Memory and disk are finite. A collection can grow past what any one machine can hold, or past what one you can afford.</li>
+            <li><strong>Work.</strong> One machine has a fixed number of CPU cores. When enough searches arrive at once, they queue up behind each other.</li>
+            <li><strong>Time.</strong> Machines restart. They get upgraded, they run out of memory, and occasionally they simply fail. While your only machine is down, so is your search.</li>
+          </ul>
+
+          <h2>Why not just buy a bigger machine?</h2>
+          <p>
+            The first answer to these limits is usually a bigger machine: more memory, more cores, faster disks. This is called scaling up, or vertical scaling, and it is a good first move. Nothing about your setup changes. But it runs out in three ways.
+          </p>
+          <ul>
+            <li><strong>It has a ceiling.</strong> There is a biggest machine you can rent or buy, and a collection that keeps growing will pass it eventually.</li>
+            <li><strong>Moving up means downtime.</strong> Going to a bigger machine usually means stopping the old one, or moving everything to a new one.</li>
+            <li><strong>It is still one machine.</strong> However big it is, a restart or a failure still takes your search down with it. A bigger machine helps with room and work. It does nothing for time.</li>
+          </ul>
+          <p>
+            The other answer is scaling out, or horizontal scaling: instead of one bigger machine, use more machines. That is what Qdrant does. It runs as a cluster of machines, called nodes, that share the work. That is what it means to call Qdrant a distribution engine.
+          </p>
+
+          <h2>What spreading out buys you</h2>
+          <p>
+            <strong>More room.</strong> A collection is split into pieces, and the pieces live on different nodes. Add a node, and the collection has more memory and disk to grow into. There is no single machine left to outgrow.
+          </p>
+          <p>
+            <strong>More hands.</strong> When a search arrives, every piece is searched at the same time, each on its own node, and the partial answers are merged. If you keep extra copies of each piece, those copies can answer searches too, so more searches run side by side.
+          </p>
+          <p>
+            <strong>It keeps working.</strong> If every piece has a copy on another node, one node can go away and every search still finds a full answer. A restart, an upgrade, or a failed machine stops being an outage. This is the one a bigger machine can never give you.
+          </p>
+
+          <h2>Every node does every job</h2>
+          <p>
+            One more thing about how Qdrant spreads out makes growing simpler than it sounds: every node is the same. Each node runs the same program and can do every job. It stores shards, takes writes, runs searches, collects and merges results from the other nodes, and takes part in the votes that keep the cluster's layout in order. The nodes differ only in which data they hold.
+          </p>
+          <p>
+            This isn't microservices, where an application is split into services that each have their own job (one for payments, one for the basket, one for search) and you scale whichever one is struggling. In a Qdrant cluster, adding a node grows everything at once: more room, more search capacity, and more places to keep copies. You don't have to work out which job is the bottleneck first, and there is only one kind of node to configure, upgrade, and watch.
+          </p>
+          <p>
+            That is how Qdrant works today. Some distributed databases split their nodes into roles, such as nodes that coordinate and nodes that store data, and Qdrant could go that way in the future. For now, a cluster is many copies of the same worker, each holding a different part of the data.
+          </p>
+
+          <h2>The words, from the bottom up</h2>
+          <p>
+            A handful of terms carry the rest of this post, so here they are in one place.
+          </p>
+          <ul>
+            <li><strong>Collection:</strong> the thing you create and search, such as <code>recipes</code>. To you it looks like one set of points.</li>
+            <li><strong>Shard:</strong> one piece of a collection. Each point belongs to exactly one shard, and Qdrant picks which one by hashing the point ID. A shard can do everything a collection can do, just for its own points.</li>
+            <li><strong>Segment:</strong> a smaller piece inside a shard, where the vectors and indexes are actually stored. The Storage Engine post covers these. For this post, it is enough to know they sit below shards.</li>
+            <li><strong>Node:</strong> one running Qdrant server. A cluster is several nodes that know about each other.</li>
+            <li><strong>Replica:</strong> a copy of a shard on another node. The <code>replication_factor</code> says how many copies of each shard exist. It defaults to 1, which means no extra copies.</li>
+          </ul>
+          <p>
+            One more idea matters. The nodes have to agree on the layout of the cluster: which collections exist and which node holds which shard. They agree using a protocol called <a href="https://raft.github.io/">Raft</a>, in which more than half of the nodes must accept a change before it happens. Raft is only used for that layout. Your searches and writes don't wait for a vote, which keeps them fast. You will see both halves of that in the next section.
+          </p>
+
+          <h2>Build it, break it, fix it</h2>
+          <p>
+            Reading about replicas is one thing. Watching a search fail and then come back is what makes it click, so this section builds a small cluster and breaks it on purpose. You can follow along on your machine with Docker or Podman, or on a three-node Qdrant Cloud cluster. The free tier is a single node, so the Cloud path needs a paid cluster for an hour. Every step, with every request, is in the <a href="https://github.com/sachinfrayne/sachinfrayne.com/blob/main/guides/distributed-recipes.md">break and fix guide on GitHub</a>, along with the <a href="https://github.com/sachinfrayne/sachinfrayne.com/blob/main/guides/distributed-recipes/docker-compose.yml">Docker Compose file</a> that starts three nodes.
+          </p>
+          <p>
+            The recipes use tiny hand-written vectors with four numbers each: how spicy, how sweet, how quick, and how hearty. No embedding model is needed. The cluster doesn't care what the numbers mean. It only decides where each point lives.
+          </p>
+
+          <h3>The broken thing</h3>
+          <p>
+            Start with a collection that looks perfectly reasonable: six shards over three nodes, and one copy of each shard.
+          </p>
+          <pre><code>PUT /collections/recipes
+{
+  "vectors": { "size": 4, "distance": "Cosine" },
+  "shard_number": 6,
+  "replication_factor": 1
+}</code></pre>
+          <p>
+            Load eight recipes and ask for something spicy and quick. It works, and you get Pad Kra Pao, Green Curry with Tofu, and Pasta Aglio e Olio. The node that received the request asked all six shards for their best matches, merged them, and returned the top three. You never had to know where any recipe lives.
+          </p>
+          <pre><code>POST /collections/recipes/points/query
+{
+  "query": [0.8, 0.1, 0.9, 0.3],
+  "limit": 3,
+  "with_payload": ["title"]
+}</code></pre>
+          <p>
+            Now look at where the shards actually are:
+          </p>
+          <pre><code>GET /collections/recipes/cluster</code></pre>
+          <p>
+            The answer lists the shards on the node you asked (<code>local_shards</code>) and the shards on other nodes (<code>remote_shards</code>). Each shard ID shows up exactly once. Two shards per node, and no copies anywhere.
+          </p>
+
+          <h3>Break it</h3>
+          <p>
+            On your machine, stop one of the three nodes:
+          </p>
+          <pre><code>docker compose stop qdrant-3</code></pre>
+          <p>
+            Run the same search again. You get an error like this:
+          </p>
+          <pre><code>Service internal error: 1 of 1 read operations failed:
+  Service internal error: Tonic status error: code: 'The service is currently unavailable', ...</code></pre>
+          <p>
+            Two of the six shards lived only on the node you stopped. Qdrant doesn't return the four shards it can still reach and pretend that is the whole answer. It fails the request instead, which is the honest thing to do. Writes fail in the same way. One node down out of three, and the collection is unusable. With one copy of each shard, a cluster is no better at staying up than one machine. It is arguably worse: three machines, and any one of them can take the collection down.
+          </p>
+          <p>
+            On Qdrant Cloud you don't manage the nodes directly, so the guide breaks it with a cluster restart instead. When every collection has one copy, all nodes restart at the same time, and a search loop running alongside shows errors until they are back. The guide has the loop and the restart command.
+          </p>
+
+          <h3>Fix it</h3>
+          <p>
+            The fix is a second copy of every shard, on a different node. The obvious move is to raise the replication factor on the collection you already have:
+          </p>
+          <pre><code>PATCH /collections/recipes
+{
+  "replication_factor": 2
+}</code></pre>
+          <p>
+            This is the part that surprises most people. On a self-hosted cluster, Qdrant answers <code>true</code>, and then nothing happens. The shard map is unchanged. A self-hosted cluster doesn't create the extra copies by itself. You add each one by hand, one API call per shard, or you recreate the collection with <code>"replication_factor": 2</code> and load the data again. With eight recipes, recreating it is quicker, and that is what the guide does.
+          </p>
+          <p>
+            On Qdrant Cloud, the same <code>PATCH</code> does what you expect: the platform sees the new setting and copies each shard to a second node in the background. Same database, same request, different amount of work left to you. Keep that in mind for the trade-offs below.
+          </p>
+          <p>
+            Either way, the shard map now shows every shard ID twice, on two different nodes.
+          </p>
+
+          <h3>Break it again</h3>
+          <p>
+            Stop the same node. The search returns the same three recipes, and writes still succeed. The shard map marks the copies on the stopped node as <code>Dead</code>, because they missed a write. Start the node again, and those copies turn <code>Active</code> within a few seconds. The node catches up on what it missed, with no help from you.
+          </p>
+          <p>
+            This is the result no bigger machine can match. A single machine, however large, would be down for as long as the node is stopped.
+          </p>
+          <p>
+            On Qdrant Cloud, a restart now happens one node at a time, and the search loop keeps answering throughout.
+          </p>
+
+          <h3>How many nodes have to agree?</h3>
+          <p>
+            One last experiment, on your machine. With one node stopped, creating a new collection still works, because two nodes out of three is a majority. With two nodes stopped, the request gives up after ten seconds:
+          </p>
+          <pre><code>Service internal error: Waiting for consensus operation commit failed. Timeout set at: 10 seconds</code></pre>
+          <p>
+            The change isn't thrown away, though. Start the two nodes again, and the collection appears. The request timed out, but the change was still waiting for enough nodes to agree on it. A timeout here means "not confirmed yet", not "no", which is worth knowing before you retry a request like that in a loop.
+          </p>
+          <p>
+            That is Raft at work. One node can't change the cluster's layout on its own, because it can't tell whether the other two are gone or whether they are carrying on without it. It is also why three nodes is the usual minimum for a cluster that should survive losing one. With two nodes, losing either one leaves no majority, so no collection can be created or changed until both are back.
+          </p>
+
+          <h2>What it costs you</h2>
+          <p>
+            None of this comes for free. A cluster is harder to run than one machine, and it is worth being clear about the bill before you sign up for it.
+          </p>
+          <p>
+            <strong>You pay for every copy.</strong> A replication factor of 2 stores everything twice: twice the memory, twice the disk. A cluster that survives losing a node needs at least three nodes. The resilience you saw above is bought with hardware.
+          </p>
+          <p>
+            <strong>There are more parts to look after.</strong> On one machine, you look after one server. On a cluster, someone decides which node holds which shard, moves shards when a node is added or removed, adds copies when the replication factor changes, upgrades nodes one at a time, and replaces a node that dies for good. The <code>PATCH</code> that did nothing is a small example. When you run Qdrant yourself, that someone is you: a self-hosted cluster has no automatic failover, and the number of shards is fixed when you create the collection, so changing it means recreating the collection. Managed platforms do much of this for you. If you run your own clusters on Kubernetes, this is the job an operator does. Qdrant has a <a href="https://qdrant.tech/documentation/private-cloud/private-cloud-setup/">Kubernetes Operator</a>, part of its Private and Hybrid Cloud offerings, that handles this kind of upkeep. Still, it is one program and one kind of node, and the hardest parts, keeping copies in step and agreeing on the layout, are written once inside the engine, not in your application.
+          </p>
+          <p>
+            <strong>You grow in whole nodes.</strong> Because every node does every job, you can't grow one part on its own. If you need more room but not more search capacity, you still add whole nodes, CPUs and all. Microservices let you size each piece exactly. Qdrant gives up that precision in exchange for having only one kind of thing to run.
+          </p>
+          <p>
+            <strong>The network is now part of every search.</strong> A search fans out to every shard, waits for the slowest one, and merges the results on whichever node received it. That is extra network hops and extra work on that node. Your application should also spread its requests over all nodes, usually with a load balancer. If it sends everything to one node, that node does all the merging, and when it goes down your application loses the cluster, even though the other nodes are fine.
+          </p>
+          <p>
+            <strong>Copies can briefly disagree.</strong> By default, Qdrant favors staying available over strict agreement between copies. Two updates to the same point arriving at the same moment can leave its copies different for a short while. For most search workloads that is fine. When it isn't, there are <a href="https://qdrant.tech/documentation/scaling/consistency-guarantees/">settings to make writes and reads stricter</a>, at some cost in speed.
+          </p>
+
+          <h2>What to take away</h2>
+          <p>
+            Qdrant is distributed by design: a collection is split into shards, the shards are spread over nodes, and copies of each shard can live on more than one node. Every node does every job, so growing the cluster means adding more of the same node.
+          </p>
+          <p>
+            Compared with one bigger machine, a cluster is harder to run. You saw why above: copies to pay for, a majority of nodes to keep up, a load balancer to set up, and upkeep that falls to you when you run it yourself. In return, it grows past any single machine, searches many shards at once, and keeps answering while a node restarts. A bigger machine can give you the first two for a while. It can never give you the third. For a small collection that can live with the odd restart, one machine is still fine. Once your data outgrows one machine, or your search can't afford to go down, a cluster is the better choice.
+          </p>
+          <p>
+            None of it is switched on just by having several nodes. The default replication factor is 1, and with it, one stopped node out of three is enough to break every search. For anything that should stay up, the usual starting point is three nodes and a replication factor of 2, with a shard count that divides evenly over the nodes you have now and the ones you expect to add. Then decide who will look after the cluster: you, an operator, or a managed platform. That choice matters as much as the settings.
+          </p>
+
+          <h2>Further reading</h2>
+          <p>
+            The official docs go deeper on each part of this post:
+          </p>
+          <ul>
+            <li><a href="https://qdrant.tech/documentation/scaling/horizontal-scaling/">Horizontal Scaling</a>: shards, replicas, Raft, and how many nodes to run.</li>
+            <li><a href="https://qdrant.tech/documentation/scaling/distributed_deployment/">Distributed Deployment</a>: starting a cluster, choosing a shard count, and moving and copying shards.</li>
+            <li><a href="https://qdrant.tech/documentation/scaling/resilience/">Resilience</a>: what keeps working when a node is down, and why.</li>
+            <li><a href="https://qdrant.tech/documentation/scaling/node-failure-recovery/">Node Failure Recovery</a>: what to do when a node is gone for good.</li>
+            <li><a href="https://qdrant.tech/documentation/scaling/consistency-guarantees/">Consistency Guarantees</a>: the settings that trade speed for stricter agreement between copies.</li>
+          </ul>
+        </div>
+      </article>
+
+      <p class="post-footer-link"><a href="../index.html#writing">&larr; Back to all posts</a></p>
+    </main>
+  </body>
+</html>

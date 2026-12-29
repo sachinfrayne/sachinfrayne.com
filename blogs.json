@@ -40,6 +40,14 @@
     "imageAlt": "Diagram of four steps for testing quantization on your own vectors, with bars comparing vector memory against float32."
   },
   {
+    "title": "Qdrant Is a Distribution Engine",
+    "date": "2026-12-29",
+    "url": "blogs/qdrant-is-a-distribution-engine.html",
+    "excerpt": "Qdrant spreads a collection over many nodes to hold more, search faster, and survive a node going down. Build a small cluster, break it, and fix it.",
+    "image": "images/tiny/qdrant-is-a-distribution-engine.jpg",
+    "imageAlt": "Diagram of a three-node Qdrant cluster with six shards, each stored on two nodes. Node 3 is stopped and its copies are dead, but every shard still has an active copy on node 1 or node 2, so search still answers."
+  },
+  {
     "title": "Finding a Movie You Can Only Half Remember",
     "date": "2026-12-27",
     "url": "blogs/movie-vector.html",

@@ -1,0 +1,38 @@
+# A three-node Qdrant cluster for the Distribution Engine guide.
+# Start it with:  docker compose up -d   (or: podman compose up -d)
+# Stop it with:   docker compose down
+
+services:
+  qdrant-1:
+    image: qdrant/qdrant:v1.20.3
+    environment:
+      QDRANT__CLUSTER__ENABLED: "true"
+    # The first node starts the cluster and tells the others how to reach it.
+    command: ./qdrant --uri http://qdrant-1:6335
+    ports:
+      - "6333:6333"
+
+  qdrant-2:
+    image: qdrant/qdrant:v1.20.3
+    environment:
+      QDRANT__CLUSTER__ENABLED: "true"
+    # Every other node joins through the first one.
+    command: ./qdrant --bootstrap http://qdrant-1:6335 --uri http://qdrant-2:6335
+    ports:
+      - "6433:6333"
+    depends_on:
+      - qdrant-1
+    # If the first node is not ready yet, try again until it is.
+    restart: on-failure
+
+  qdrant-3:
+    image: qdrant/qdrant:v1.20.3
+    environment:
+      QDRANT__CLUSTER__ENABLED: "true"
+    command: ./qdrant --bootstrap http://qdrant-1:6335 --uri http://qdrant-3:6335
+    ports:
+      - "6533:6333"
+    depends_on:
+      - qdrant-1
+    # If the first node is not ready yet, try again until it is.
+    restart: on-failure
