@@ -67,6 +67,14 @@ This repo is public, so a waiting post can be read on GitHub before it is releas
 
 ## Tests
 
+Unit tests for the scripts live in `tests/`. They use only the Python standard library, a fake GitHub, and a fake clock, so they need no network and change nothing:
+
+```bash
+python -m unittest
+```
+
+They cover what could go wrong without anyone noticing: a post released at the wrong time or without approval, an index that was not rebuilt after a change, and a broken link that is reported as fine. The workflow in `.github/workflows/tests.yml` runs them on every pull request and every push to `main`.
+
 `scripts/check_links.py` checks every link in `index.html`, the posts, the reports, and the guides:
 
 ```bash
