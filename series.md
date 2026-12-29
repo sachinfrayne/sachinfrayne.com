@@ -44,3 +44,9 @@ Each engine post gets a follow-up deep dive that goes further into the same part
 - **Deployment Engine**: choosing between Managed, Hybrid, Private Cloud, and open source for a team.
 - **Operations Engine**: snapshots, monitoring, upgrades, and access control for a self-hosted cluster.
 - **Multitenant Engine**: separating tenants with shard keys versus payload filters, with the trade-offs.
+
+## Other ideas
+
+Posts outside the Qdrant series.
+
+- **Do you even English**: two people can both speak English and still misunderstand each other, as if they spoke different languages. When one speaks English and the other Spanish, we expect it. The post makes the case that we should expect it between two English speakers too. It needs two or three real examples from life or work first ([issue 3](https://github.com/sachinfrayne/sachinfrayne.com/issues/3)).
