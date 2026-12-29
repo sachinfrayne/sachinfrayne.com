@@ -36,6 +36,29 @@ The build creates `images/tiny/` thumbnails at 30% scale and writes `index.html`
    Then check the links: `python scripts/check_links.py --offline` (add `--file blogs/your-slug.html` to check only the new post).
 7. After approval, commit the post, its image and thumbnail, `blogs.json`, and the regenerated `index.html`, then push to `main`.
 
+## Scheduling a post
+
+A post can wait in a pull request and be released at a set time:
+
+1. Put the post on its own branch, with the release date in the post and in `blogs.json`, and open a pull request.
+2. Add a line with the release time to the description. The UTC offset is required (Madrid is `+01:00` in winter and `+02:00` in summer):
+
+```
+Release: 2026-12-30T12:00+01:00
+```
+
+3. Once the owner has approved the post, add the `scheduled-release` label.
+
+The `Release posts` workflow merges it at that time and publishes the site. It only takes the owner's own pull requests, and only if their checks have passed. GitHub can start scheduled runs late, so check the site at release time. To release by hand, merge the pull request. To cancel, remove the label.
+
+See what is scheduled:
+
+```bash
+GH_REPO=sachinfrayne/sachinfrayne.com python3 scripts/release_posts.py --dry-run
+```
+
+This repo is public, so a waiting post can be read on GitHub before it is released.
+
 ## Tests
 
 `scripts/check_links.py` checks every link in `index.html`, the posts, the reports, and the guides:
