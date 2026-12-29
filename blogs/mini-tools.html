@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="A small extension for Chrome and Firefox that translates chats in place and takes full-page screenshots, and why a sticky header makes a long screenshot harder than it looks." />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Sachin Frayne" />
+    <meta property="og:title" content="Two Browser Tools, One Folder, No Build Step" />
+    <meta property="og:description" content="A small extension for Chrome and Firefox that translates chats in place and takes full-page screenshots, and why a sticky header makes a long screenshot harder than it looks." />
+    <meta property="og:url" content="https://sachinfrayne.com/blogs/mini-tools.html" />
+    <meta property="og:image" content="https://sachinfrayne.com/images/mini-tools.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>Two Browser Tools, One Folder, No Build Step | Sachin Frayne</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container site-header-inner">
+        <a class="site-name" href="../index.html">Sachin Frayne</a>
+        <a href="../index.html#writing">All posts</a>
+      </div>
+    </header>
+
+    <main class="post">
+      <article>
+        <header class="post-header">
+          <p class="post-meta">
+            <time datetime="2027-01-07">7 January 2027</time>
+          </p>
+          <h1>Two Browser Tools, One Folder, No Build Step</h1>
+          <p class="post-lede">I wanted to translate chats where they are and take screenshots longer than my screen. So I wrote one small extension that does both, in Chrome and Firefox, from the same folder.</p>
+        </header>
+
+        <div class="post-body">
+          <img src="../images/mini-tools.jpg" alt="A pocket knife drawn like an old patent illustration, with Mini Tools on the handle. Its tools are a camera printing one long screenshot, two speech bubbles saying '¡Hola!' and 'Hi!', and a microphone. A dotted corkscrew is labeled 'Build step (not included)'." />
+
+          <h2>Two small annoyances</h2>
+          <p>
+            The first was chats in Spanish. I wanted to read a message where it was, without copying it into another tab, and then answer in a way that didn't sound like a textbook. The second was screenshots. Sometimes the thing I want to save is longer than my screen.
+          </p>
+          <p>
+            There are plenty of extensions for both. But an extension that reads the page you are on is one you have to trust, and I would rather read the code. So I wrote <a href="https://github.com/sachinfrayne/firefox-chrome-mini-tools">Mini Tools</a>, one extension with two tools in it:
+          </p>
+          <ul>
+            <li><strong>AI Translate</strong> translates a block, a selection, or a whole page in place, transcribes voice messages, and helps you write a reply. It uses Google Gemini with your own API key.</li>
+            <li><strong>Screenshot</strong> saves the visible area, a scrolling area inside a page, or the full page as a PNG or JPEG.</li>
+          </ul>
+
+          <h2>One folder for both browsers</h2>
+          <p>
+            The repo is the extension. There is no bundler, no framework, and nothing to compile. You point Chrome or Firefox at the folder and it runs.
+          </p>
+          <p>
+            The two browsers agree on most things now. One place they still differ is the background script: Chrome wants a service worker, and Firefox wants a list of scripts. The manifest gives both, and each browser uses the one it knows:
+          </p>
+          <pre><code>"background": {
+  "service_worker": "background.js",
+  "scripts": ["background.js"]
+}</code></pre>
+          <p>
+            The other difference is the name of the API object, and one line covers it:
+          </p>
+          <pre><code>const api = globalThis.browser ?? globalThis.chrome;</code></pre>
+
+          <h2>A long screenshot is many short ones</h2>
+          <p>
+            An extension can only capture what is on screen. For a full page, it scrolls down one screen at a time, captures each one, and joins them together. That sounds simple until the page has a header that follows you as you scroll:
+          </p>
+          <img src="../images/mini-tools-sticky.jpg" alt="Two full-page screenshots of the same made-up bakery page. In the left one the red header appears again in the middle of the page and covers part of the text. In the right one it appears once, at the top." />
+          <p>
+            Both are the same made-up page, captured by the extension. For the one on the left, I turned off the fix. The header is in every capture, so it turns up again halfway down, on top of the line that says cinnamon buns are for Fridays only.
+          </p>
+          <p>
+            The fix is to leave the first screen alone, then hide anything fixed or sticky before the rest, and put it all back at the end. There is one exception: if the element is taller than half the screen, it is probably part of the layout and not a bar, so it stays.
+          </p>
+          <p>
+            It isn't perfect. A sticky table header further down the page can go missing, because by then it looks like any other bar. Chrome also allows only two captures a second, so a long page takes a while.
+          </p>
+
+          <h2>Where your key goes, and where your text goes</h2>
+          <p>
+            The code that runs inside a web page is the part I trust least, because it shares that page with someone else's code. So it never gets the API key. It passes text to the background script, which adds the key, calls Gemini, and passes the translation back. The manifest lists one host the extension may contact without asking you, and that is Gemini.
+          </p>
+          <p>
+            That protects the key. It does not make the text private:
+          </p>
+          <ul>
+            <li>What you translate, the replies you draft, and the voice messages you transcribe are sent to Google. Think about whose message it is before you press the shortcut.</li>
+            <li>Nothing is sent until you ask. The extension does not translate on its own.</li>
+            <li>The key sits unencrypted in your browser profile, like all extension data.</li>
+            <li>Screenshots are put together inside the browser and never uploaded.</li>
+          </ul>
+
+          <h2>It never presses send</h2>
+          <p>
+            The reply tool works the same way, with you in charge. You type what you want to say in your own language and pick a tone, and Gemini writes it the way a native speaker would text it. Under the reply is a fairly literal translation back into your language, so you can check that it says what you meant.
+          </p>
+          <p>
+            <strong>Insert</strong> puts the reply in the message box, and that is where it stops. You press send yourself. A model putting words in my mouth is fine, as long as I get to read them first.
+          </p>
+
+          <h2>What doesn't work</h2>
+          <ul>
+            <li><strong>Voice messages work on WhatsApp Web, and that is the only place I have confirmed.</strong> On Facebook, pressing play does nothing while the tool is listening, and I haven't fixed it yet.</li>
+            <li><strong>Firefox forgets the extension when it restarts.</strong> A permanent install needs Mozilla to sign it, and I haven't done that. Your key and settings survive.</li>
+            <li><strong>Very long pages are cut</strong> at 30,000 pixels, and the preview tells you when that happens.</li>
+          </ul>
+
+          <h2>Try it</h2>
+          <p>
+            Clone the repo, then load the folder:
+          </p>
+          <pre><code>git clone https://github.com/sachinfrayne/firefox-chrome-mini-tools.git</code></pre>
+          <ul>
+            <li><strong>Chrome:</strong> open <code>chrome://extensions</code>, turn on Developer mode, click <strong>Load unpacked</strong>, and choose the folder.</li>
+            <li><strong>Firefox:</strong> open <code>about:debugging#/runtime/this-firefox</code>, click <strong>Load Temporary Add-on</strong>, and choose <code>manifest.json</code>.</li>
+          </ul>
+          <p>
+            Screenshots work right away. Translation needs a <a href="https://aistudio.google.com/apikey">Gemini API key</a>.
+          </p>
+          <p>
+            If you have a small annoyance of your own, this is a good shape for fixing it. A folder, a manifest, and one script are enough to start.
+          </p>
+        </div>
+      </article>
+
+      <p class="post-footer-link"><a href="../index.html#writing">&larr; Back to all posts</a></p>
+    </main>
+  </body>
+</html>

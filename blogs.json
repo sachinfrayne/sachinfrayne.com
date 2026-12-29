@@ -1,5 +1,13 @@
 [
   {
+    "title": "Two Browser Tools, One Folder, No Build Step",
+    "date": "2027-01-07",
+    "url": "blogs/mini-tools.html",
+    "excerpt": "A small extension for Chrome and Firefox that translates chats in place and takes full-page screenshots, and why a sticky header makes a long screenshot harder than it looks.",
+    "image": "images/tiny/mini-tools.jpg",
+    "imageAlt": "A pocket knife drawn like an old patent illustration, with Mini Tools on the handle. Its tools are a camera printing one long screenshot, two speech bubbles saying '¡Hola!' and 'Hi!', and a microphone. A dotted corkscrew is labeled 'Build step (not included)'."
+  },
+  {
     "title": "A Blog With No Server and No Framework",
     "date": "2026-12-30",
     "url": "blogs/how-this-site-works.html",
