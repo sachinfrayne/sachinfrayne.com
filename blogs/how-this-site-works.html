@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="This site is a folder of HTML files, one JSON list, and a Python script of under 200 lines. How it works, what it replaced, and what I gave up." />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Sachin Frayne" />
+    <meta property="og:title" content="A Blog With No Server and No Framework" />
+    <meta property="og:description" content="This site is a folder of HTML files, one JSON list, and a Python script of under 200 lines. How it works, what it replaced, and what I gave up." />
+    <meta property="og:url" content="https://sachinfrayne.com/blogs/how-this-site-works.html" />
+    <meta property="og:image" content="https://sachinfrayne.com/images/how-this-site-works.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>A Blog With No Server and No Framework | Sachin Frayne</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container site-header-inner">
+        <a class="site-name" href="../index.html">Sachin Frayne</a>
+        <a href="../index.html#writing">All posts</a>
+      </div>
+    </header>
+
+    <main class="post">
+      <article>
+        <header class="post-header">
+          <p class="post-meta">
+            <time datetime="2026-12-30">30 December 2026</time>
+          </p>
+          <h1>A Blog With No Server and No Framework</h1>
+          <p class="post-lede">This site is a folder of HTML files, one JSON list, and a Python script. Here is how it works, what it replaced, and what I gave up.</p>
+        </header>
+
+        <div class="post-body">
+          <img src="../images/how-this-site-works.jpg" alt="A 1990s style desktop. A folder window holds blogs.json, templates, images, and build_index.py. The script has finished writing index.html, and a browser shows a starry home page that says 'Welcome to my web site!', with a counter reading zero lines of JavaScript." />
+
+          <h2>The version that asked GitHub what I had written</h2>
+          <p>
+            I started this site in July 2023. Posts were Markdown, <a href="https://pandoc.org/">pandoc</a> turned them into HTML, and seven small JavaScript files did the rest in your browser. When you opened the home page, it called the GitHub API to find out which posts existed, fetched them, and built the list.
+          </p>
+          <p>
+            It worked, and you could watch it working. The page appeared first and the posts turned up later. I even left a comment in the HTML about wanting to fix that. Every visitor's browser was working out the same answer, and the answer only changed when I published something.
+          </p>
+          <p>
+            So the work moved to the one moment when it matters. Now I run a script before I publish, and what you download is finished HTML. The pages of this site have no JavaScript in them at all, apart from the interactive benchmark reports.
+          </p>
+
+          <h2>The whole build is one script</h2>
+          <p>
+            Each post is an HTML file that I write by hand, starting from a template. A file called <code>blogs.json</code> has one entry per post, with the title, date, link, and excerpt. Then <a href="https://github.com/sachinfrayne/sachinfrayne.com/blob/main/scripts/build_index.py"><code>build_index.py</code></a> does three things:
+          </p>
+          <ol>
+            <li>Makes a small copy of each image for the home page.</li>
+            <li>Sorts the posts by date and splits them into pages of 10.</li>
+            <li>Fills in the templates and writes <code>index.html</code>.</li>
+          </ol>
+          <p>
+            It is under 200 lines, and this is the entire template engine:
+          </p>
+          <pre><code>def render_template(name: str, variables: dict[str, str]) -&gt; str:
+    content = (TEMPLATES_DIR / name).read_text(encoding="utf-8")
+    for key, value in variables.items():
+        content = content.replace(f"{{{{{key}}}}}", value)
+    return content</code></pre>
+          <p>
+            It finds <code>{{TITLE}}</code> and replaces it with the title. There are no loops or conditions in the templates, because Python already has those. The only thing to install is Pillow, for the thumbnails.
+          </p>
+          <p>
+            The output is committed to the repo with everything else. Pushing to <code>main</code> publishes it on GitHub Pages, so I have no server to look after.
+          </p>
+
+          <h2>Tests for a blog</h2>
+          <p>
+            A post goes wrong quietly. A link dies, or a command stops working, and the only person who finds out is the reader. Two scripts look for that:
+          </p>
+          <ul>
+            <li><a href="https://github.com/sachinfrayne/sachinfrayne.com/blob/main/scripts/check_links.py"><code>check_links.py</code></a> checks every link on the site. It runs on GitHub for each pull request and every Monday, because other people's pages move without telling me.</li>
+            <li><a href="https://github.com/sachinfrayne/sachinfrayne.com/blob/main/scripts/check_blog_snippets.py"><code>check_blog_snippets.py</code></a> runs the code in <a href="qdrant-is-a-storage-engine.html">Qdrant Is a Storage Engine</a> against a real Qdrant server.</li>
+          </ul>
+          <p>
+            The second one reads the code blocks out of the published HTML. I could have kept the examples in a separate test file, but then the tests would pass while the post was wrong. This way it checks the same text you would copy.
+          </p>
+
+          <h2>What I gave up</h2>
+          <ul>
+            <li><strong>Shared layout.</strong> Every post has its own copy of the header. If I change it, I have to change it in every file.</li>
+            <li><strong>Markdown.</strong> I write the tags myself. It is slower, but what I check in the browser is the same file you get.</li>
+            <li><strong>Extras.</strong> There is no RSS feed, no search, and no comments.</li>
+          </ul>
+          <p>
+            With a handful of posts, none of that hurts. With a hundred, the copied header would, and I would probably reach for a static site generator.
+          </p>
+
+          <h2>What I would do differently</h2>
+          <p>
+            I would start here. The 2023 version was a chance to dabble in ChatGPT and JavaScript, but most of the commits were about the machinery, and it only ever had two posts. After that I didn't touch the site for a year and a half.
+          </p>
+          <p>
+            If you are thinking about starting a blog, write one HTML file and put it online. Add a script when you get tired of doing something by hand. You can <a href="https://github.com/sachinfrayne/sachinfrayne.com">copy mine</a> when you get there.
+          </p>
+        </div>
+      </article>
+
+      <p class="post-footer-link"><a href="../index.html#writing">&larr; Back to all posts</a></p>
+    </main>
+  </body>
+</html>

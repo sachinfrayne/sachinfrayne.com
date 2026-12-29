@@ -1,5 +1,13 @@
 [
   {
+    "title": "A Blog With No Server and No Framework",
+    "date": "2026-12-30",
+    "url": "blogs/how-this-site-works.html",
+    "excerpt": "This site is a folder of HTML files, one JSON list, and a Python script of under 200 lines. How it works, what it replaced, and what I gave up.",
+    "image": "images/tiny/how-this-site-works.jpg",
+    "imageAlt": "A 1990s style desktop. A folder window holds blogs.json, templates, images, and build_index.py. The script has finished writing index.html, and a browser shows a starry home page that says 'Welcome to my web site!', with a counter reading zero lines of JavaScript."
+  },
+  {
     "title": "One Command for a New Mac",
     "date": "2026-11-12",
     "url": "blogs/mac-setup.html",
