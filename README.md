@@ -33,9 +33,19 @@ python3 -m venv .venv
 The build creates `images/tiny/` thumbnails at 30% scale and writes `index.html`, with 10 posts per page, newest first. Extra pages are written as `page-N.html`. The build runs on your machine, and the output files are committed, so the site stays static.
 
 6. Open `index.html` in your browser and check the post, its image, and the home link.
+   Then check the links: `python scripts/check_links.py --offline` (add `--file blogs/your-slug.html` to check only the new post).
 7. After approval, commit the post, its image and thumbnail, `blogs.json`, and the regenerated `index.html`, then push to `main`.
 
 ## Tests
+
+`scripts/check_links.py` checks every link in `index.html`, the posts, the reports, and the guides:
+
+```bash
+python scripts/check_links.py            # internal and external links
+python scripts/check_links.py --offline  # internal links only, no network
+```
+
+Relative paths, `#anchors`, and links to `sachinfrayne.com` or to this repo's `main` branch on GitHub are checked against the local files, so a new post passes before it is deployed. External links are fetched. A site that blocks automated clients (401, 403, 429) is a warning, not a failure. The GitHub workflow in `.github/workflows/check-links.yml` runs it on every pull request, on every push to `main`, and every Monday. It uses only the Python standard library.
 
 `scripts/check_blog_snippets.py` runs the Qdrant post's code blocks against a Qdrant server:
 
