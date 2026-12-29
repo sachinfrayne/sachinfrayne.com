@@ -1,5 +1,13 @@
 [
   {
+    "title": "Let AI Use Your API Keys Without Seeing Them",
+    "date": "2027-01-11",
+    "url": "blogs/secrets-without-seeing.html",
+    "excerpt": "How to let an AI coding agent use an API key without ever reading it: a rule, a recipe, and a guardrail, with tests for leaks and an honest list of what still gets through.",
+    "image": "images/tiny/secrets-without-seeing.jpg",
+    "imageAlt": "A spy case file labeled '.env'. A typed page lists USERNAME, PASSWORD, and API_TOKEN with every value blacked out, and a red stamp says 'Eyes only: for the script'. Two photos are pinned beside it: the script in a hat and dark glasses, who knows everything, and the AI as a blindfolded robot, who only gets the names."
+  },
+  {
     "title": "Two Browser Tools, One Folder, No Build Step",
     "date": "2027-01-07",
     "url": "blogs/mini-tools.html",
