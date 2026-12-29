@@ -81,7 +81,7 @@
 
           <h2>Where your key goes, and where your text goes</h2>
           <p>
-            The code that runs inside a web page is the part I trust least, because it shares that page with someone else's code. So it never gets the API key. It passes text to the background script, which adds the key, calls Gemini, and passes the translation back. The manifest lists one host the extension may contact without asking you, and that is Gemini.
+            The code that runs inside a web page is the part I trust least, because it shares that page with someone else's code. So it never gets the API key. It passes text to the background script, which adds the key, calls Gemini, and passes the translation back. The manifest lists one host the extension may contact without asking you, and that is Gemini. It can ask for access to other sites, for example to capture a scrolling area inside a frame from another site, but only when you click to allow it.
           </p>
           <p>
             That protects the key. It does not make the text private:
@@ -115,10 +115,16 @@
           <pre><code>git clone https://github.com/sachinfrayne/firefox-chrome-mini-tools.git</code></pre>
           <ul>
             <li><strong>Chrome:</strong> open <code>chrome://extensions</code>, turn on Developer mode, click <strong>Load unpacked</strong>, and choose the folder.</li>
-            <li><strong>Firefox:</strong> open <code>about:debugging#/runtime/this-firefox</code>, click <strong>Load Temporary Add-on</strong>, and choose <code>manifest.json</code>.</li>
+            <li><strong>Firefox:</strong> open <code>about:debugging#/runtime/this-firefox</code>, click <strong>Load Temporary Add-on</strong>, and choose <code>manifest.json</code>. You need Firefox 128 or newer.</li>
           </ul>
           <p>
             Screenshots work right away. Translation needs a <a href="https://aistudio.google.com/apikey">Gemini API key</a>.
+          </p>
+          <p>
+            These are the default shortcuts: <code>Alt+T</code> translates a selection, <code>Alt+B</code> picks a block to translate, <code>Alt+R</code> writes a reply, and <code>Alt+V</code> transcribes a voice message. You can change them in your browser's extension shortcut settings.
+          </p>
+          <p>
+            And if you would rather read the code before you trust it, as I would, it is all there, under the <a href="https://github.com/sachinfrayne/firefox-chrome-mini-tools/blob/main/LICENSE">MIT license</a>.
           </p>
           <p>
             If you have a small annoyance of your own, this is a good shape for fixing it. A folder, a manifest, and one script are enough to start.
