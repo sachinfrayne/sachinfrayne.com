@@ -1,6 +1,6 @@
 # Recipe search in Qdrant Cloud
 
-This guide walks through the recipe search from the blog post, step by step, in the Qdrant Cloud dev tools console. You send text, and Qdrant creates the vectors inside your cluster. You do not run any embedding code on your machine.
+This guide walks through the recipe search from the [blog post](https://sachinfrayne.com/blogs/qdrant-is-a-storage-engine.html), step by step, in the Qdrant Cloud dev tools console. You send text, and Qdrant creates the vectors inside your cluster. You do not run any embedding code on your machine.
 
 ## What you need
 
