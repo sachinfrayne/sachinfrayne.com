@@ -47,9 +47,15 @@ A post can wait in a pull request and be released at a set time:
 Release: 2026-12-30T12:00+01:00
 ```
 
-3. Once the owner has approved the post, add the `scheduled-release` label.
+3. Once the owner has approved the post, add the `scheduled-release` label and start its timer (this example is for pull request 12):
 
-The `Release posts` workflow merges it at that time and publishes the site. It only takes the owner's own pull requests, and only if their checks have passed. GitHub can start scheduled runs late, so check the site at release time. To release by hand, merge the pull request. To cancel, remove the label.
+```bash
+GH_REPO=sachinfrayne/sachinfrayne.com python3 scripts/release_posts.py --schedule 12
+```
+
+GitHub then holds a run of the `Release posts` workflow until 10 minutes before the release time. The run merges the pull request at that time and publishes the site. No computer has to be on. The longest wait is 30 days.
+
+It only takes the owner's own pull requests, and only if their checks have passed. If the release time changes, edit the line and run the command again. To release by hand, merge the pull request. To cancel, remove the label.
 
 See what is scheduled:
 
