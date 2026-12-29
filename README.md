@@ -2,7 +2,7 @@
 
 A static site served by GitHub Pages. The custom domain `sachinfrayne.com` is forwarded from GoDaddy to this repo, so pushing to `main` publishes the site. No server runs anywhere.
 
-Site copy lives in `site.json` (name, intro, about paragraphs, topics, and links). HTML templates live in `templates/`, and styles live in `styles.css`. The Qdrant post's series plan is in `series.md`.
+Site copy lives in `site.json` (name, intro, about paragraphs, topics, and links). HTML templates live in `templates/`, and styles live in `styles.css`. GitHub Pages shows `404.html` for any address that does not exist. The Qdrant post's series plan is in `series.md`.
 
 ## Rules for blogs
 

@@ -53,7 +53,7 @@ WORKERS = 8
 
 
 def site_files() -> list[Path]:
-    files = [ROOT / "index.html", *sorted(ROOT.glob("page-*.html"))]
+    files = [ROOT / "index.html", ROOT / "404.html", *sorted(ROOT.glob("page-*.html"))]
     for folder, pattern in (("blogs", "*.html"), ("reports", "*.html"), ("guides", "*.md")):
         files += sorted((ROOT / folder).glob(pattern))
     return [f for f in files if f.exists()]
