@@ -84,12 +84,12 @@
 
           <h3>Qdrant stores what you send</h3>
           <p>
-            This is the part that surprised me most, so I tested it on a throwaway collection. Four recipes went in with the indexes from above (<code>cuisine</code> as keyword, <code>minutes</code> as integer, <code>added_on</code> as datetime). One field, <code>rating</code>, was never declared at all.
+            This is the part that surprises most people, so here is a test on a throwaway collection. Four recipes go in with the indexes from above (<code>cuisine</code> as keyword, <code>minutes</code> as integer, <code>added_on</code> as datetime). One field, <code>rating</code>, is never declared at all.
           </p>
           <ul>
-            <li>A field with no schema still filters. A range on <code>rating</code> returned the right points. Qdrant has to scan for that field, so it is slower, but it does not fail.</li>
-            <li>A number stored as a string is skipped by a range filter. <code>"minutes": "20"</code> was excluded from <code>minutes &lt; 30</code>, even with an integer index in place. It did match an exact search for the string <code>"20"</code>, so the value is stored as text and nothing converts it.</li>
-            <li>A bad date is stored. <code>"last tuesday"</code> was accepted, and the datetime range skipped it.</li>
+            <li>A field with no schema still filters. A range on <code>rating</code> returns the right points. Qdrant has to scan for that field, so it is slower, but it does not fail.</li>
+            <li>A number stored as a string is skipped by a range filter. <code>"minutes": "20"</code> is excluded from <code>minutes &lt; 30</code>, even with an integer index in place. It does match an exact search for the string <code>"20"</code>, so the value is stored as text and nothing converts it.</li>
+            <li>A bad date is stored. <code>"last tuesday"</code> is accepted, and the datetime range skipped it.</li>
           </ul>
           <p>
             The write succeeds in every case, so Qdrant will not flag the problem for you. A quick check catches it. The collection info reports how many points hold each indexed field, and the count drops when values fail the type:
@@ -104,7 +104,7 @@
           
 <h2>Start with the schema before the first load</h2>
           <p>
-            Create the collection with the size, distance, and quantization covered below. The server fills in defaults for everything else. In the version I tested (1.20.0), those defaults were an <a href="https://qdrant.tech/documentation/manage-data/indexing/">HNSW graph</a> with <code>m</code> of 16 and <code>ef_construct</code> of 100, and payloads stored on disk. Those are sensible starting points. Change them only when a measurement tells you to.
+            Create the collection with the size, distance, and quantization covered below. The server fills in defaults for everything else. As of version 1.20.0, those defaults are an <a href="https://qdrant.tech/documentation/manage-data/indexing/">HNSW graph</a> with <code>m</code> of 16 and <code>ef_construct</code> of 100, and payloads stored on disk. Those are sensible starting points. Change them only when a measurement tells you to.
           </p>
           <pre><code>PUT /collections/recipes
 {
@@ -123,7 +123,7 @@
   }
 }</code></pre>
           <p>
-            <a href="https://qdrant.tech/documentation/manage-data/indexing/">Strict mode</a> is the setting that protects the collection from the open schema. With <code>unindexed_filtering_retrieve</code> set to <code>false</code>, any search that filters on a field without an index is rejected with an error, instead of running slowly. Here is what the server returned when I searched on a field I had not declared, using a document I had loaded without a schema for it:
+            <a href="https://qdrant.tech/documentation/manage-data/indexing/">Strict mode</a> is the setting that protects the collection from the open schema. With <code>unindexed_filtering_retrieve</code> set to <code>false</code>, any search that filters on a field without an index is rejected with an error, instead of running slowly. If you search on a field you haven't declared, after loading documents without a schema for it, the server returns:
           </p>
           <pre><code>Bad request: Index required but not found for "my_awesome_new_long" of one of the following types: [float, integer]. Help: Create an index for this key or use a different filter.</code></pre>
           <p>
@@ -144,7 +144,7 @@ PUT /collections/recipes/index
 PUT /collections/recipes/index
 { "field_name": "vegetarian", "field_schema": "bool" }</code></pre>
           <p>
-            Do this before you load the data, so the schema is settled from the start. Qdrant also accepts index definitions after points are loaded. In my test, an index created on 200 existing points covered all of them, and the filter returned the same results once it was ready. The docs go further, though: an index added later does not get the filter-aware HNSW edges until you rebuild the HNSW index. So create payload indexes before you ingest data where you can, and treat a late index as a cost you have to pay.
+            Do this before you load the data, so the schema is settled from the start. Qdrant also accepts index definitions after points are loaded. An index created on 200 existing points covers all of them, and the filter returns the same results once it is ready. The docs go further, though: an index added later does not get the filter-aware HNSW edges until you rebuild the HNSW index. So create payload indexes before you ingest data where you can, and treat a late index as a cost you have to pay.
           </p>
 
           
@@ -153,7 +153,7 @@ PUT /collections/recipes/index
             Three settings matter when you create a collection: the vector size, the distance, and the compression. The size and distance are set for that collection, so take them from your model. Compression can be changed later with a re-index, so start with the default and tune it once you have measurements.
           </p>
           <p>
-            A vector has a fixed number of dimensions, and <a href="https://qdrant.tech/documentation/manage-data/collections/">a collection</a> has a fixed vector size. A 384-dimension embedding model needs a 384-dimension collection. Qdrant checks this on every write, so a mismatch fails immediately. When I sent a two-number vector to a four-number collection, the server answered with <code>expected dim: 4, got 2</code>.
+            A vector has a fixed number of dimensions, and <a href="https://qdrant.tech/documentation/manage-data/collections/">a collection</a> has a fixed vector size. A 384-dimension embedding model needs a 384-dimension collection. Qdrant checks this on every write, so a mismatch fails immediately. Send a two-number vector to a four-number collection, and the server answers with <code>expected dim: 4, got 2</code>.
           </p>
           <p>
             Because the size is set when the collection is created, changing models usually means creating a new collection and re-embedding your data. Pick the size from the model you plan to use, not from the model you tried first.
