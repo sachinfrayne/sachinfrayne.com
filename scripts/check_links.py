@@ -16,6 +16,7 @@ One file while writing:
 
 Exit code 1 means at least one link is broken. Sites that block automated
 clients (401, 403, 429, 999) are reported as warnings and do not fail the run.
+Links to localhost are skipped, since they point at the reader's own machine.
 It uses only the Python standard library.
 """
 
@@ -42,6 +43,8 @@ REPO_URLS = (
     "https://github.com/sachinfrayne/sachinfrayne.com/raw/main/",
 )
 SKIP_SCHEMES = ("mailto:", "tel:", "javascript:", "data:")
+# Links to the reader's own machine, such as a local Qdrant dashboard in a guide.
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "0.0.0.0", "[::1]", "::1"}
 WARN_CODES = {401, 403, 429, 999}
 RETRY_CODES = {500, 502, 503, 504}
 USER_AGENT = "Mozilla/5.0 (compatible; site-link-checker/1.0)"
@@ -205,6 +208,8 @@ def main() -> int:
         for url in links:
             url = url.strip()
             if not url or url.lower().startswith(SKIP_SCHEMES):
+                continue
+            if (urlsplit(url).hostname or "") in LOCAL_HOSTS:
                 continue
             total += 1
             if local_target(source, urldefrag(url)[0] or "x") is None:
