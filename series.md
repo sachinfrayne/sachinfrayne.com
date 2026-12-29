@@ -5,7 +5,7 @@ Each post in the series completes the sentence "Qdrant is a ___ engine." The las
 ## Posts
 
 1. **Storage Engine**: first draft written. Dimensions, distance, quantization, payload types, and strict mode.
-2. **Distribution Engine**: collections, segments, sharding, and replication.
+2. **Distribution Engine**: first draft written. Shards, nodes, replicas, Raft, and the trade-offs, with a cluster to break and fix.
 3. **Semantic Engine**: how words become vectors that carry meaning.
 4. **Compression Engine**: quantization and TurboQuant trade-offs.
 5. **Relevance Engine**: scoring, fusion, and reranking.
