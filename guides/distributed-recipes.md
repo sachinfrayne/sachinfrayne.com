@@ -19,7 +19,7 @@ The requests are the same on both paths.
 **On Qdrant Cloud:**
 
 - A Qdrant Cloud cluster with **3 nodes**. The smallest node size is enough. Billing is by the hour, so delete the cluster when you finish.
-- The [Qdrant Cloud CLI](https://qdrant.tech/documentation/cloud-automation/cloud-cli/) (`qcloud`), to restart the cluster in step 6.
+- A way to restart the cluster in steps 6 and 8: the restart option for your cluster in the Qdrant Cloud console, or the [Qdrant Cloud CLI](https://qdrant.tech/documentation/cloud-automation/cloud-cli/) (`qcloud`).
 - Your cluster URL and a Database API key, for the search loop in step 6.
 
 ## How to send the requests
@@ -141,14 +141,14 @@ while true; do
 done
 ```
 
-In a second terminal, restart the cluster:
+While the loop runs, restart the cluster from the Qdrant Cloud console, or from a second terminal with the CLI:
 
 ```bash
 qcloud cluster list
 qcloud cluster restart <CLUSTER_ID> --wait
 ```
 
-While the nodes restart, the loop prints errors or stops answering instead of `200`. Press Ctrl+C to stop the loop when the restart finishes.
+While the nodes restart, the loop prints `503` instead of `200`, for about half a minute. Press Ctrl+C to stop the loop when the restart finishes.
 
 ## Step 7: Fix it
 
@@ -165,11 +165,13 @@ Then try the obvious fix, raising the replication factor on the existing collect
 ```http
 PATCH /collections/recipes
 {
-  "replication_factor": 2
+  "params": { "replication_factor": 2 }
 }
 ```
 
-Qdrant answers `true`, but read the shard map from step 5 again. Nothing changed. Each shard still appears once. A self-hosted cluster doesn't add copies on its own. You either add each copy by hand (the [replicate_shard](https://qdrant.tech/documentation/scaling/distributed_deployment/#creating-new-shard-replicas) API, one call per shard) or recreate the collection. For six shards and eight recipes, recreating is quicker:
+Keep the `params` wrapper. If you put `replication_factor` at the top level, Qdrant still answers `true` but ignores it, and the collection info keeps saying 1.
+
+Qdrant answers `true`, and `GET /collections/recipes` now shows `"replication_factor": 2`. But read the shard map from step 5 again. Nothing changed. Each shard still appears once. A self-hosted cluster doesn't add copies on its own. You either add each copy by hand (the [replicate_shard](https://qdrant.tech/documentation/scaling/distributed_deployment/#creating-new-shard-replicas) API, one call per shard) or recreate the collection. For six shards and eight recipes, recreating is quicker:
 
 ```http
 DELETE /collections/recipes
@@ -189,7 +191,7 @@ PUT /collections/recipes
 
 Then load the recipes again with the request from step 3.
 
-**On Qdrant Cloud**, send the same `PATCH` request. Here it works: Qdrant Cloud notices the new replication factor and copies each shard to a second node in the background. Give it a moment.
+**On Qdrant Cloud**, send the same `PATCH` request. Here it works: Qdrant Cloud notices the new replication factor and copies each shard to a second node in the background. For six small shards, that takes about a minute.
 
 On either path, read the shard map again. Each `shard_id` now appears twice, on two different nodes.
 
