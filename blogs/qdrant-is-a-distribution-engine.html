@@ -154,13 +154,13 @@
           </p>
           <pre><code>PATCH /collections/recipes
 {
-  "replication_factor": 2
+  "params": { "replication_factor": 2 }
 }</code></pre>
           <p>
-            This is the part that surprises most people. On a self-hosted cluster, Qdrant answers <code>true</code>, and then nothing happens. The shard map is unchanged. A self-hosted cluster doesn't create the extra copies by itself. You add each one by hand, one API call per shard, or you recreate the collection with <code>"replication_factor": 2</code> and load the data again. With eight recipes, recreating it is quicker, and that is what the guide does.
+            This is the part that surprises most people. On a self-hosted cluster, Qdrant answers <code>true</code> and the collection's settings now say 2, but nothing else happens. The shard map is unchanged. A self-hosted cluster doesn't create the extra copies by itself. You add each one by hand, one API call per shard, or you recreate the collection with <code>"replication_factor": 2</code> and load the data again. With eight recipes, recreating it is quicker, and that is what the guide does.
           </p>
           <p>
-            On Qdrant Cloud, the same <code>PATCH</code> does what you expect: the platform sees the new setting and copies each shard to a second node in the background. Same database, same request, different amount of work left to you. Keep that in mind for the trade-offs below.
+            On Qdrant Cloud, the same <code>PATCH</code> does what you expect: the platform sees the new setting and copies each shard to a second node in the background. With six small shards, that takes about a minute. Same database, same request, different amount of work left to you. Keep that in mind for the trade-offs below.
           </p>
           <p>
             Either way, the shard map now shows every shard ID twice, on two different nodes.
