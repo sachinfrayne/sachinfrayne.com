@@ -2,24 +2,42 @@ name: Release posts
 
 # Merges pull requests that have the "scheduled-release" label at the time
 # given in their description. See "Scheduling a post" in the README.
+#
+# Each scheduled post has its own run, which GitHub holds until shortly before the
+# release time: the run uses an environment whose wait timer is set to that long.
+# "release_posts.py --schedule" sets the timer and starts the run.
 
 on:
-  schedule:
-    - cron: "7,22,37,52 * * * *" # off the hour, when GitHub is less busy
   workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment whose wait timer to sit out first (empty means check now)
+        default: ""
+  schedule:
+    - cron: "7,22,37,52 * * * *" # a second chance only: GitHub can skip or delay these
 
-permissions:
-  contents: write # merge
-  pull-requests: write # merge
-  checks: read # see whether the pull request's checks passed
-  pages: write # publish: a merge made by a workflow does not start a Pages build
-
-concurrency: release-posts # one run at a time; a run may be waiting for a release time
+permissions: {}
 
 jobs:
+  wait:
+    if: inputs.environment != ''
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - run: echo "The wait is over"
+
   release:
+    needs: wait
+    if: ${{ !cancelled() && needs.wait.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    # One release at a time. On this job only, so a waiting post does not block others.
+    concurrency: release-posts
+    permissions:
+      contents: write # merge
+      pull-requests: write # merge
+      checks: read # see whether the pull request's checks passed
+      pages: write # publish: a merge made by a workflow may not start a Pages build
     steps:
       - uses: actions/checkout@v4
       - run: python3 -u scripts/release_posts.py

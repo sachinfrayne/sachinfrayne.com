@@ -2,7 +2,7 @@
 
 A static site served by GitHub Pages. The custom domain `sachinfrayne.com` is forwarded from GoDaddy to this repo, so pushing to `main` publishes the site. No server runs anywhere.
 
-Site copy lives in `site.json` (name, intro, about paragraphs, topics, and links). HTML templates live in `templates/`, and styles live in `styles.css`. The Qdrant post's series plan is in `series.md`.
+Site copy lives in `site.json` (name, intro, about paragraphs, topics, and links). HTML templates live in `templates/`, and styles live in `styles.css`. GitHub Pages shows `404.html` for any address that does not exist. The Qdrant post's series plan is in `series.md`.
 
 ## Rules for blogs
 
@@ -47,9 +47,15 @@ A post can wait in a pull request and be released at a set time:
 Release: 2026-12-30T12:00+01:00
 ```
 
-3. Once the owner has approved the post, add the `scheduled-release` label.
+3. Once the owner has approved the post, add the `scheduled-release` label and start its timer (this example is for pull request 12):
 
-The `Release posts` workflow merges it at that time and publishes the site. It only takes the owner's own pull requests, and only if their checks have passed. GitHub can start scheduled runs late, so check the site at release time. To release by hand, merge the pull request. To cancel, remove the label.
+```bash
+GH_REPO=sachinfrayne/sachinfrayne.com python3 scripts/release_posts.py --schedule 12
+```
+
+GitHub then holds a run of the `Release posts` workflow until 10 minutes before the release time. The run merges the pull request at that time and publishes the site. No computer has to be on. The longest wait is 30 days.
+
+It only takes the owner's own pull requests, and only if their checks have passed. If the release time changes, edit the line and run the command again. To release by hand, merge the pull request. To cancel, remove the label.
 
 See what is scheduled:
 
@@ -60,6 +66,14 @@ GH_REPO=sachinfrayne/sachinfrayne.com python3 scripts/release_posts.py --dry-run
 This repo is public, so a waiting post can be read on GitHub before it is released.
 
 ## Tests
+
+Unit tests for the scripts live in `tests/`. They use only the Python standard library, a fake GitHub, and a fake clock, so they need no network and change nothing:
+
+```bash
+python -m unittest
+```
+
+They cover what could go wrong without anyone noticing: a post released at the wrong time or without approval, an index that was not rebuilt after a change, and a broken link that is reported as fine. The workflow in `.github/workflows/tests.yml` runs them on every pull request and every push to `main`.
 
 `scripts/check_links.py` checks every link in `index.html`, the posts, the reports, and the guides:
 
