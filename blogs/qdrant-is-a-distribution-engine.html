@@ -76,7 +76,7 @@
             One more thing about how Qdrant spreads out makes growing simpler than it sounds: every node is the same. Each node runs the same program and can do every job. It stores shards, takes writes, runs searches, collects and merges results from the other nodes, and takes part in the votes that keep the cluster's layout in order. The nodes differ only in which data they hold.
           </p>
           <p>
-            This isn't microservices, where an application is split into services that each have their own job (one for payments, one for the basket, one for search) and you scale whichever one is struggling. In a Qdrant cluster, adding a node grows everything at once: more room, more search capacity, and more places to keep copies. You don't have to work out which job is the bottleneck first, and there is only one kind of node to configure, upgrade, and watch.
+            This isn't microservices, where an application is split into services that each have their own job (in a food delivery app, one for orders, one for payments, one for search) and you scale whichever one is struggling. In a Qdrant cluster, adding a node grows everything at once: more room, more search capacity, and more places to keep copies. You don't have to work out which job is the bottleneck first, and there is only one kind of node to configure, upgrade, and watch.
           </p>
           <p>
             That is how Qdrant works today. Some distributed databases split their nodes into roles, such as nodes that coordinate and nodes that store data, and Qdrant could go that way in the future. For now, a cluster is many copies of the same worker, each holding a different part of the data.
