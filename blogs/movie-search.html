@@ -67,12 +67,12 @@
             Everything is matched on the IMDb ID, never on the title, because there is more than one <em>The Mummy</em> and more than one <em>Bad Boys</em>.
           </p>
           <p>
-            The subtitles come as one 13.7 GB zip file, and I didn't want most of it. A zip keeps its list of files at the end, so the <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/download.py#L42">downloader reads that list over HTTP</a> and then <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/download.py#L89">fetches only the files it needs</a>, about 1.7 GB. A popular movie can have over 100 subtitle uploads, so it <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/download.py#L131">picks the one closest to the median size</a>. The largest is often the film twice, and the smallest is often half of it. Then it <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/download.py#L371">cleans out</a> the credits, links, and sound cues.
+            The subtitles come as one 13.7 GB zip file, and I didn't want most of it. A zip keeps its list of files at the end, so the <a href="https://github.com/sachinfrayne/demos/blob/movie-search-v1/movie-search/download.py#L42">downloader reads that list over HTTP</a> and then <a href="https://github.com/sachinfrayne/demos/blob/movie-search-v1/movie-search/download.py#L89">fetches only the files it needs</a>, about 1.7 GB. A popular movie can have over 100 subtitle uploads, so it <a href="https://github.com/sachinfrayne/demos/blob/movie-search-v1/movie-search/download.py#L131">picks the one closest to the median size</a>. The largest is often the film twice, and the smallest is often half of it. Then it <a href="https://github.com/sachinfrayne/demos/blob/movie-search-v1/movie-search/download.py#L371">cleans out</a> the credits, links, and sound cues.
           </p>
 
           <h2>Cut it up and load it</h2>
           <p>
-            A whole film's dialogue is far too long for an embedding model, so it is <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/ingest.py#L44">split into passages of about 150 words</a>. Plots are split the same way. That turns 44,415 movies into about 2.3 million points in <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/ingest.py#L111">one Qdrant collection</a>.
+            A whole film's dialogue is far too long for an embedding model, so it is <a href="https://github.com/sachinfrayne/demos/blob/movie-search-v1/movie-search/ingest.py#L44">split into passages of about 150 words</a>. Plots are split the same way. That turns 44,415 movies into about 2.3 million points in <a href="https://github.com/sachinfrayne/demos/blob/movie-search-v1/movie-search/ingest.py#L111">one Qdrant collection</a>.
           </p>
           <p>
             Text is stored for two kinds of search:
@@ -111,7 +111,7 @@
           <h2>Six searches in one query</h2>
           <img src="../images/movie-vector-search.jpg" alt="Diagram of Movie Search: the description 'guy runs across america' goes to six searches over dialogue, plot, title, and tags. Their results are fused and reranked, and Forrest Gump comes out first." />
           <p>
-            So Movie Search searches in six ways at once and lets them vote. This is the <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/search.py#L133">part of the code that builds the query</a>:
+            So Movie Search searches in six ways at once and lets them vote. This is the <a href="https://github.com/sachinfrayne/demos/blob/movie-search-v1/movie-search/search.py#L133">part of the code that builds the query</a>:
           </p>
           <pre><code>signals = [
     (dense_vec, "dialogue", "dialogue"),
@@ -122,13 +122,13 @@
     (sparse_vec, "tags_bm25", "movie"),
 ]</code></pre>
           <p>
-            Each line is a vector, the field it searches, and the kind of point it looks at. Each search returns its best 200 points, and Qdrant merges the lists with <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/search.py#L149">Reciprocal Rank Fusion</a> (RRF). RRF ignores the scores, which can't be compared between a keyword search and a meaning search, and looks only at positions: a movie near the top of several lists beats a movie at the top of one. The plot list counts double, because plot was the strongest single search.
+            Each line is a vector, the field it searches, and the kind of point it looks at. Each search returns its best 200 points, and Qdrant merges the lists with <a href="https://github.com/sachinfrayne/demos/blob/movie-search-v1/movie-search/search.py#L149">Reciprocal Rank Fusion</a> (RRF). RRF ignores the scores, which can't be compared between a keyword search and a meaning search, and looks only at positions: a movie near the top of several lists beats a movie at the top of one. The plot list counts double, because plot was the strongest single search.
           </p>
           <p>
-            Then comes the biggest single improvement, and it has nothing to do with vectors. People mostly half remember movies that many people have seen. So the fused score is <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/search.py#L209">multiplied by a boost based on IMDb votes</a>. That formula runs inside Qdrant too, so all of this is <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/search.py#L159">a single request</a>.
+            Then comes the biggest single improvement, and it has nothing to do with vectors. People mostly half remember movies that many people have seen. So the fused score is <a href="https://github.com/sachinfrayne/demos/blob/movie-search-v1/movie-search/search.py#L209">multiplied by a boost based on IMDb votes</a>. That formula runs inside Qdrant too, so all of this is <a href="https://github.com/sachinfrayne/demos/blob/movie-search-v1/movie-search/search.py#L159">a single request</a>.
           </p>
           <p>
-            You can look at the request yourself. This command <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/search.py#L169">prints it</a>, ready to paste into the console in the Qdrant dashboard:
+            You can look at the request yourself. This command <a href="https://github.com/sachinfrayne/demos/blob/movie-search-v1/movie-search/search.py#L169">prints it</a>, ready to paste into the console in the Qdrant dashboard:
           </p>
           <pre><code>uv run movie.py query "guy runs across america"</code></pre>
 
@@ -137,12 +137,12 @@
             The first search is fast because it compares vectors that were made separately. A <strong>reranker</strong> is slower and more careful: it reads your description and a movie's text together, and scores how well they fit. It would take far too long over 44,415 movies, but it is fine for the best 50 to 100.
           </p>
           <p>
-            The reranker reads very literally, though, so it doesn't get the last word. <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/search.py#L241">Three orders vote</a>: the reranker's, the first search's, and popularity. A full search, including the reranker, takes under a second on my laptop.
+            The reranker reads very literally, though, so it doesn't get the last word. <a href="https://github.com/sachinfrayne/demos/blob/movie-search-v1/movie-search/search.py#L241">Three orders vote</a>: the reranker's, the first search's, and popularity. A full search, including the reranker, takes under a second on my laptop.
           </p>
 
           <h2>Does it work?</h2>
           <p>
-            I wrote down vague descriptions along with the movie each one should find, 112 in total, and <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/evaluate.py#L54">scored every method</a> against <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/judgments.json">the list</a>. "Top 10" is how often the right movie is on the first page of results.
+            I wrote down vague descriptions along with the movie each one should find, 112 in total, and <a href="https://github.com/sachinfrayne/demos/blob/movie-search-v1/movie-search/evaluate.py#L54">scored every method</a> against <a href="https://github.com/sachinfrayne/demos/blob/movie-search-v1/movie-search/judgments.json">the list</a>. "Top 10" is how often the right movie is on the first page of results.
           </p>
           <table>
             <thead><tr><th>Search</th><th>Ranked first</th><th>Top 10</th></tr></thead>
@@ -169,7 +169,7 @@
             </tbody>
           </table>
           <p>
-            For real people, that is about four in five in the top 10, and one in three in first place. I also used these same descriptions to choose the settings, which flatters the numbers. A <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/holdout.json">second set of 29</a> that I kept aside got 27 into the top 10, but Claude wrote those as well. The honest summary is that it works well on tidy descriptions, and fairly well on real ones.
+            For real people, that is about four in five in the top 10, and one in three in first place. I also used these same descriptions to choose the settings, which flatters the numbers. A <a href="https://github.com/sachinfrayne/demos/blob/movie-search-v1/movie-search/holdout.json">second set of 29</a> that I kept aside got 27 into the top 10, but Claude wrote those as well. The honest summary is that it works well on tidy descriptions, and fairly well on real ones.
           </p>
 
           <h2>What it still can't find</h2>
@@ -191,7 +191,7 @@
 
           <h2>Bring your own embeddings</h2>
           <p>
-            I chose small, free models so that anyone can run this. Your results will vary with the model you pick. I haven't tested the large hosted models, and I expect the best of them to do better than mine, especially on the vaguest descriptions. <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/config.py#L25">The model is one setting</a>. Change it, load the data again, and use the same list of descriptions to see whether it helped.
+            I chose small, free models so that anyone can run this. Your results will vary with the model you pick. I haven't tested the large hosted models, and I expect the best of them to do better than mine, especially on the vaguest descriptions. <a href="https://github.com/sachinfrayne/demos/blob/movie-search-v1/movie-search/config.py#L27">The model is one setting</a>. Change it, load the data again, and use the same list of descriptions to see whether it helped.
           </p>
 
           <h2>Try it</h2>
@@ -206,7 +206,7 @@ uv run movie.py download --limit 1000
 uv run movie.py ingest --limit 1000
 uv run movie.py search "guy runs across america"</code></pre>
           <p>
-            The <a href="https://github.com/sachinfrayne/demos/blob/main/movie-search/README.md">README</a> covers the full set, filters by <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/search.py#L53">genre, year, and actor</a>, and <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/search.py#L292">"more like this" recommendations</a>. The datasets are for personal and research use, so check their licenses, which are listed there, before you build anything commercial.
+            The <a href="https://github.com/sachinfrayne/demos/blob/main/movie-search/README.md">README</a> covers the full set, filters by <a href="https://github.com/sachinfrayne/demos/blob/movie-search-v1/movie-search/search.py#L53">genre, year, and actor</a>, and <a href="https://github.com/sachinfrayne/demos/blob/movie-search-v1/movie-search/search.py#L292">"more like this" recommendations</a>. The datasets are for personal and research use, so check their licenses, which are listed there, before you build anything commercial.
           </p>
 
           <h2>Version 2 needs your bad memory</h2>
