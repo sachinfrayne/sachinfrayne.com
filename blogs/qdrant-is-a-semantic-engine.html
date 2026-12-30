@@ -72,13 +72,13 @@
               <tr><th>Text</th><th>Compared with</th><th>Score</th></tr>
             </thead>
             <tbody>
-              <tr><td>The film was great</td><td>I really enjoyed the movie</td><td>0.82</td></tr>
-              <tr><td>Are you going to eat that apple?</td><td>This pear is delicious</td><td>0.62</td></tr>
-              <tr><td>Are you going to eat that apple?</td><td>I bought a new Apple computer</td><td>0.59</td></tr>
+              <tr><td>Dinner was great</td><td>I really enjoyed the meal</td><td>0.88</td></tr>
+              <tr><td>Dinner was great</td><td>Dinner was late</td><td>0.79</td></tr>
+              <tr><td>Dinner was great</td><td>The dinner plates are in the cupboard</td><td>0.66</td></tr>
             </tbody>
           </table>
           <p>
-            The film sentences share only the word "the", and they are the closest. The apple you eat is a little closer to a pear than to an Apple computer. The model reads the whole sentence, not one word at a time.
+            The first two sentences don't share a single word, and they are the closest. The other two both have the word "dinner", but they say something else, so they are further away. The model reads the whole sentence, not one word at a time.
           </p>
           <p>
             So every recipe gets a position. A question gets one too, and the nearest recipes are the answer.
@@ -138,7 +138,7 @@ Crispy thai omlet (0.61)</code></pre>
               <tr><td>dinner without meat</td><td>Swiss steak without tomato</td></tr>
               <tr><td>pasta without cheese</td><td>Easy no boil macaroni cheese</td></tr>
               <tr><td>a recipe with fenugreek</td><td>Simply roasted fennel</td></tr>
-              <tr><td>my wifi is slow</td><td>Tavern cheese soup</td></tr>
+              <tr><td>my oven is broken</td><td>Broken glass dessert</td></tr>
             </tbody>
           </table>
           <p>
@@ -146,8 +146,8 @@ Crispy thai omlet (0.61)</code></pre>
           </p>
           <ul>
             <li><strong>It misses "without".</strong> "Dinner without meat" is still a sentence about dinner and meat, so it lands near the meat dishes. Being close can't express "must not".</li>
-            <li><strong>It doesn't look for exact words.</strong> 50 recipes use fenugreek, a spice. The first five answers are all fennel, a vegetable with a similar name. For a mood, close is fine. For one ingredient, a name, or a product code, it isn't.</li>
-            <li><strong>It always answers.</strong> There is always a nearest recipe, even for slow wifi. A minimum score doesn't solve it. "How do I fix my bicycle" finds an energy bar with 0.57, and "I don't mind standing at the stove, it relaxes me" finds a good stove top chicken and rice, also with 0.57.</li>
+            <li><strong>It doesn't look for exact words.</strong> 50 recipes use fenugreek, a spice. The first five answers are all fennel, a vegetable with a similar name. For a mood, close is fine. For one ingredient or the name of a dish, it isn't.</li>
+            <li><strong>It always answers.</strong> There is always a nearest recipe, even for a broken oven. A minimum score doesn't solve it. "The kitchen sink is blocked" finds a kitchen sink goulash with 0.58, and "I don't mind standing at the stove, it relaxes me" finds a good stove top chicken and rice with 0.57.</li>
           </ul>
           <p>
             You can't fix these by searching harder for meaning. They need something else next to it.

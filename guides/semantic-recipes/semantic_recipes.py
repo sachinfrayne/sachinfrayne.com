@@ -170,9 +170,9 @@ def ask(question):
 
 
 PAIRS = [
-    ("The film was great", "I really enjoyed the movie"),
-    ("Are you going to eat that apple?", "This pear is delicious"),
-    ("Are you going to eat that apple?", "I bought a new Apple computer"),
+    ("Dinner was great", "I really enjoyed the meal"),
+    ("Dinner was great", "Dinner was late"),
+    ("Dinner was great", "The dinner plates are in the cupboard"),
 ]
 QUESTIONS = [
     # What meaning is good at
@@ -185,7 +185,7 @@ QUESTIONS = [
     "pasta without cheese",
     "a recipe with fenugreek",
     "a recipe with asafoetida",
-    "my wifi is slow",
+    "my oven is broken",
 ]
 
 
