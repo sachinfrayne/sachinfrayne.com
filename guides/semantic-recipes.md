@@ -58,6 +58,8 @@ The recipes were written by Food.com's users and belong to their owners. This de
 
 The demo uses the recipes with at least two ratings and an average of four stars or more.
 
+To load the same recipes into your own Qdrant and try other things with them, see [Get the recipes](recipes.md).
+
 The results were measured with Qdrant 1.20.3. Your scores can differ in the second decimal.
 
 ## Things to try

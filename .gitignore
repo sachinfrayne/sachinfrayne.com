@@ -2,3 +2,5 @@
 __pycache__/
 drafts/
 .venv/
+# The recipes belong to their owners, so their text stays out of this repo
+recipes.jsonl
