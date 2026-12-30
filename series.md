@@ -8,7 +8,7 @@ Each post in the series completes the sentence "Qdrant is a \_\_\_ engine." The 
 2. **Distribution Engine**: published 2026-12-29 ([post](blogs/qdrant-is-a-distribution-engine.html)). Shards, nodes, replicas, Raft, and the trade-offs, with a cluster to break and fix.
 3. **Semantic Engine**: finding things by what they mean, on 48,606 recipes, with a small demo. What meaning is good at, and then where it stops: "without", exact words, and questions that have no answer.
 4. **Lexical Engine**: finding the exact words people type, on the same 48,606 recipes, with a small demo. What words are good at (names, codes, and rare ingredients), and then where they stop: people who use other words than the recipe.
-5. **Hybrid Engine**: meaning and words together, with a small demo. It shows that each one covers the other's gaps. How to build the whole thing is left for the Recipe Search post, under [Other ideas](#other-ideas).
+5. **Hybrid Engine**: meaning and words together, on the same 48,606 recipes, with a small demo. It shows that each one covers the other's gaps. How to build the whole thing is left for the Recipe Search post, under [Other ideas](#other-ideas).
 6. **Compression Engine**: quantization and TurboQuant trade-offs.
 7. **Relevance Engine**: scoring, fusion, and reranking.
 8. **Vector Engine**: dense, sparse, and multivector overview.
