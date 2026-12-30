@@ -14,6 +14,7 @@
     <title>A Blog With No Server and No Framework | Sachin Frayne</title>
     <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
     <link rel="stylesheet" href="../styles.css" />
+    <script data-goatcounter="https://sachinfrayne.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
   </head>
   <body>
     <header class="site-header">
@@ -44,7 +45,7 @@
             It worked, and you could watch it working. The page appeared first and the posts turned up later. I even left a comment in the HTML about wanting to fix that. Every visitor's browser was working out the same answer, and the answer only changed when I published something.
           </p>
           <p>
-            So the work moved to the one moment when it matters. Now I run a script before I publish, and what you download is finished HTML. The pages of this site have no JavaScript in them at all, apart from the interactive benchmark reports.
+            In March 2025 I threw the JavaScript out and kept plain HTML files, with a home page I edited by hand for every new post. That fixed the loading, but the home page was now my job. So in July 2026 the work moved to the one moment when it matters. Now I run a script before I publish, and what you download is finished HTML. The pages need no JavaScript to work, apart from the interactive benchmark reports. The one script I do load is <a href="https://www.goatcounter.com/">GoatCounter</a>, a small visitor counter that sets no cookies, so I can see which posts get read.
           </p>
 
           <h2>The whole build is one script</h2>
@@ -68,7 +69,7 @@
             It finds <code>{{TITLE}}</code> and replaces it with the title. There are no loops or conditions in the templates, because Python already has those. The only thing to install is Pillow, for the thumbnails.
           </p>
           <p>
-            The output is committed to the repo with everything else. Pushing to <code>main</code> publishes it on GitHub Pages, so I have no server to look after.
+            The output is committed to the repo with everything else. Merging a pull request into <code>main</code> publishes it on GitHub Pages, so I have no server to look after.
           </p>
 
           <h2>Tests for a blog</h2>
@@ -85,7 +86,7 @@
 
           <h2>What I gave up</h2>
           <ul>
-            <li><strong>Shared layout.</strong> Every post has its own copy of the header. If I change it, I have to change it in every file.</li>
+            <li><strong>Shared layout.</strong> Every post has its own copy of the header. If I change it, I have to change it in every file. Adding a favicon this month meant editing every post, the home page, both templates, and a report.</li>
             <li><strong>Markdown.</strong> I write the tags myself. It is slower, but what I check in the browser is the same file you get.</li>
             <li><strong>Extras.</strong> There is no RSS feed, no search, and no comments.</li>
           </ul>
@@ -98,7 +99,7 @@
             I would start here. The 2023 version was a chance to dabble in ChatGPT and JavaScript, but most of the commits were about the machinery, and it only ever had two posts. After that I didn't touch the site for a year and a half.
           </p>
           <p>
-            If you are thinking about starting a blog, write one HTML file and put it online. Add a script when you get tired of doing something by hand. You can <a href="https://github.com/sachinfrayne/sachinfrayne.com">copy mine</a> when you get there.
+            If you are thinking about starting a blog, write one HTML file and put it online. Add a script when you get tired of doing something by hand. You can <a href="https://github.com/sachinfrayne/sachinfrayne.com">copy mine</a> when you get there. It is MIT licensed.
           </p>
         </div>
       </article>

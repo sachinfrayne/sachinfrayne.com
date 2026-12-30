@@ -7,8 +7,12 @@ has a line like this in its description (the UTC offset is required):
 
   Release: 2026-12-30T12:00+01:00
 
-GitHub can start scheduled runs late. So a run picks up anything due in the next
-WINDOW minutes and waits for the exact time.
+Schedule pull request 12, after adding the label and the line. This sets the wait
+timer of an environment named release-12 and starts a run that GitHub holds until
+EARLY before the release time. Run it again if the release time changes:
+  GH_REPO=sachinfrayne/sachinfrayne.com python3 scripts/release_posts.py --schedule 12
+
+A run releases anything due in the next WINDOW and waits for the exact time.
 
 See what is scheduled, without changing anything:
   GH_REPO=sachinfrayne/sachinfrayne.com python3 scripts/release_posts.py --dry-run
@@ -28,6 +32,9 @@ from datetime import datetime, timedelta, timezone
 
 LABEL = "scheduled-release"
 WINDOW = timedelta(minutes=50)
+EARLY = timedelta(minutes=10)
+MAX_WAIT = 43200  # minutes (30 days), the longest wait timer GitHub allows
+WORKFLOW = "release-posts.yml"
 RELEASE_LINE = re.compile(r"^Release:[ \t]*(\S+)[ \t]*\r?$", re.M)
 REPO = os.environ["GH_REPO"]
 FIELDS = "number,title,body,author,isDraft,isCrossRepository,headRefOid,labels,state,mergeable,statusCheckRollup"
@@ -86,8 +93,29 @@ def release(number: int, when: datetime) -> None:
     print(f"#{number}: merged at {datetime.now(timezone.utc).isoformat(timespec='seconds')}")
 
 
+def schedule(number: int) -> int:
+    pr = view(number)
+    if not allowed(pr):
+        print(f"#{number} needs to be open, by the owner, and labeled {LABEL}")
+        return 1
+    when = release_time(pr["body"])
+    minutes = int((when - EARLY - datetime.now(timezone.utc)).total_seconds() // 60)
+    if minutes > MAX_WAIT:
+        print(f"#{number} is more than 30 days away. Schedule it closer to the time.")
+        return 1
+    name = f"release-{number}"
+    gh("api", "-X", "PUT", f"repos/{REPO}/environments/{name}", "-F", f"wait_timer={max(0, minutes)}")
+    gh("workflow", "run", WORKFLOW, "--repo", REPO, "-f", f"environment={name}")
+    print(f"#{number}: {pr['title']}, release at {when.isoformat()}, held for {max(0, minutes)} minutes")
+    return 0
+
+
 def publish() -> None:
-    """Start a Pages build and wait until it is live."""
+    """Start a Pages build and wait until it is live.
+
+    The merge can start one too. Then one of the two fails as a duplicate, which is
+    fine, so only a missing good build counts as a failure.
+    """
     main = json.loads(gh("api", f"repos/{REPO}/commits/main"))["sha"]
     gh("api", "-X", "POST", f"repos/{REPO}/pages/builds")
     for _ in range(60):
@@ -96,12 +124,12 @@ def publish() -> None:
         if build["commit"] == main and build["status"] == "built":
             print(f"Published {main[:7]}")
             return
-        if build["status"] == "errored":
-            raise RuntimeError(f"the Pages build failed: {build['error']}")
     raise RuntimeError("the Pages build did not finish within 10 minutes")
 
 
 def main() -> int:
+    if sys.argv[1:2] == ["--schedule"]:
+        return schedule(int(sys.argv[2]))
     dry_run = "--dry-run" in sys.argv[1:]
     prs = json.loads(gh("pr", "list", "--repo", REPO, "--label", LABEL, "--json", FIELDS))
     failed = False
