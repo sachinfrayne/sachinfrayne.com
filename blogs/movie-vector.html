@@ -42,12 +42,12 @@
             You remember a guy running across America. You remember a line, a scene, or how it made you feel, and everything except the title. A normal movie search is no help, because the title is the one thing it wants from you.
           </p>
           <p>
-            Movie Vector takes the vague version instead:
+            Movie Search takes the vague version instead:
           </p>
           <pre><code>$ uv run movie.py search "guy runs across america" --limit 1
  1. Forrest Gump (1994)  0.277  [dialogue] For the fourth time on his journey across America, Forrest Gump, ...</code></pre>
           <p>
-            It searches 44,415 feature films, and everything runs on my laptop: the database, which is <a href="https://qdrant.tech">Qdrant</a>, and three small open-source models. The full code is in the <a href="https://github.com/sachinfrayne/demos/tree/main/movie-vector">demo repo on GitHub</a>, and this post links to the part of the code behind each step.
+            It searches 44,415 feature films, and everything runs on my laptop: the database, which is <a href="https://qdrant.tech">Qdrant</a>, and three small open-source models. The full code is in the <a href="https://github.com/sachinfrayne/demos/tree/main/movie-search">demo repo on GitHub</a>, and this post links to the part of the code behind each step.
           </p>
           <p>
             One rule shaped the whole design: no LLM calls when someone searches. You could ask a large model "what movie is this?", but you would pay for every question, from every user, forever. Here the knowledge goes into the index once per movie, and after that a search is only a search.
@@ -109,9 +109,9 @@
           </p>
 
           <h2>Six searches in one query</h2>
-          <img src="../images/movie-vector-search.jpg" alt="Diagram of Movie Vector: the description 'guy runs across america' goes to six searches over dialogue, plot, title, and tags. Their results are fused and reranked, and Forrest Gump comes out first." />
+          <img src="../images/movie-vector-search.jpg" alt="Diagram of Movie Search: the description 'guy runs across america' goes to six searches over dialogue, plot, title, and tags. Their results are fused and reranked, and Forrest Gump comes out first." />
           <p>
-            So Movie Vector searches in six ways at once and lets them vote. This is the <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/search.py#L133">part of the code that builds the query</a>:
+            So Movie Search searches in six ways at once and lets them vote. This is the <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/search.py#L133">part of the code that builds the query</a>:
           </p>
           <pre><code>signals = [
     (dense_vec, "dialogue", "dialogue"),
@@ -199,14 +199,14 @@
             You need <a href="https://docs.astral.sh/uv/">uv</a> and Docker or Podman. This loads the 1,000 most popular movies, which took about six minutes on my laptop. The full set takes about five hours:
           </p>
           <pre><code>git clone https://github.com/sachinfrayne/demos.git
-cd demos/movie-vector
+cd demos/movie-search
 docker compose up -d
 uv sync
 uv run movie.py download --limit 1000
 uv run movie.py ingest --limit 1000
 uv run movie.py search "guy runs across america"</code></pre>
           <p>
-            The <a href="https://github.com/sachinfrayne/demos/blob/main/movie-vector/README.md">README</a> covers the full set, filters by <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/search.py#L53">genre, year, and actor</a>, and <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/search.py#L292">"more like this" recommendations</a>. The datasets are for personal and research use, so check their licenses, which are listed there, before you build anything commercial.
+            The <a href="https://github.com/sachinfrayne/demos/blob/main/movie-search/README.md">README</a> covers the full set, filters by <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/search.py#L53">genre, year, and actor</a>, and <a href="https://github.com/sachinfrayne/demos/blob/movie-vector-v1/movie-vector/search.py#L292">"more like this" recommendations</a>. The datasets are for personal and research use, so check their licenses, which are listed there, before you build anything commercial.
           </p>
 
           <h2>Version 2 needs your bad memory</h2>
