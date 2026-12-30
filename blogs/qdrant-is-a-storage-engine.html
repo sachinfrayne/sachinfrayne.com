@@ -126,7 +126,7 @@
           <p>
             <a href="https://qdrant.tech/documentation/manage-data/indexing/">Strict mode</a> is the setting that protects the collection from the open schema. With <code>unindexed_filtering_retrieve</code> set to <code>false</code>, any search that filters on a field without an index is rejected with an error, instead of running slowly. If you search on a field you haven't declared, after loading documents without a schema for it, the server returns:
           </p>
-          <pre><code>Bad request: Index required but not found for "my_awesome_new_long" of one of the following types: [float, integer]. Help: Create an index for this key or use a different filter.</code></pre>
+          <pre><code>Bad request: Index required but not found for "rating" of one of the following types: [float, integer]. Help: Create an index for this key or use a different filter.</code></pre>
           <p>
             Strict mode does not stop writes. An undeclared field still gets stored, so the schema you write down and the indexes you create remain your responsibility. What strict mode gives you is a clear error the first time someone filters on a field you did not index, rather than a slow query in production. On Qdrant Cloud, these settings are on by default.
           <p>
