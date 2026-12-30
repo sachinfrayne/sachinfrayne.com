@@ -74,7 +74,7 @@
   {
     "title": "Finding a Movie You Can Only Half Remember",
     "date": "2026-12-27",
-    "url": "blogs/movie-vector.html",
+    "url": "blogs/movie-search.html",
     "excerpt": "You remember a scene, not the title. A search engine over the subtitles, plots, and tags of 44,415 films that finds the movie anyway, on a laptop, with no LLM calls.",
     "image": "images/tiny/movie-vector.jpg",
     "imageAlt": "An audience in a red-curtained cinema looks at an old film countdown with a question mark in the middle. The marquee says 'That movie where...' and a search box on the screen says 'guy runs across america'."
