@@ -9,7 +9,7 @@
     <meta property="og:title" content="Finding a Movie You Can Only Half Remember" />
     <meta property="og:description" content="You remember a scene, not the title. I built a search engine over the subtitles, plots, and tags of 44,415 films that finds the movie from a vague description, on a laptop, with no LLM calls. Here is how it works and where it still fails." />
     <meta property="og:url" content="https://sachinfrayne.com/blogs/movie-search.html" />
-    <meta property="og:image" content="https://sachinfrayne.com/images/movie-vector.jpg" />
+    <meta property="og:image" content="https://sachinfrayne.com/images/movie-search.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <title>Finding a Movie You Can Only Half Remember | Sachin Frayne</title>
     <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
@@ -35,7 +35,7 @@
         </header>
 
         <div class="post-body">
-          <img src="../images/movie-vector.jpg" alt="An audience in a red-curtained cinema looks at an old film countdown with a question mark in the middle. The marquee says 'That movie where...' and a search box on the screen says 'guy runs across america'." />
+          <img src="../images/movie-search.jpg" alt="An audience in a red-curtained cinema looks at an old film countdown with a question mark in the middle. The marquee says 'That movie where...' and a search box on the screen says 'guy runs across america'." />
 
           <h2>"That movie where..."</h2>
           <p>
@@ -109,7 +109,7 @@
           </p>
 
           <h2>Six searches in one query</h2>
-          <img src="../images/movie-vector-search.jpg" alt="Diagram of Movie Search: the description 'guy runs across america' goes to six searches over dialogue, plot, title, and tags. Their results are fused and reranked, and Forrest Gump comes out first." />
+          <img src="../images/movie-search-diagram.jpg" alt="Diagram of Movie Search: the description 'guy runs across america' goes to six searches over dialogue, plot, title, and tags. Their results are fused and reranked, and Forrest Gump comes out first." />
           <p>
             So Movie Search searches in six ways at once and lets them vote. This is the <a href="https://github.com/sachinfrayne/demos/blob/movie-search-v1/movie-search/search.py#L133">part of the code that builds the query</a>:
           </p>
