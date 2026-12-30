@@ -54,7 +54,9 @@ cd sachinfrayne.com/guides/semantic-recipes
 - [semantic_recipes.py](semantic-recipes/semantic_recipes.py): the whole demo.
 - [vectors.npz](semantic-recipes/vectors.npz): the vector of each recipe, so that you don't have to wait while your laptop makes 48,606 of them. Each number is rounded to one byte to keep the file small.
 
-The recipes come from Food.com, through a [public dataset on Hugging Face](https://huggingface.co/datasets/everyinfra/food-com-recipes-user-reviews) that is marked CC BY 4.0. They are downloaded from there and are not part of this repository. The demo uses the recipes with at least two ratings and an average of four stars or more.
+The recipes were written by Food.com's users and belong to their owners. This demo downloads them from a [public dataset on Hugging Face](https://huggingface.co/datasets/everyinfra/food-com-recipes-user-reviews), and none of their text is in this repository. The uploader marks the dataset CC BY 4.0, but did not write the recipes, so check [Food.com's terms](https://www.wbd.com/discovery-visitor-agreement/) before you use them for anything else.
+
+The demo uses the recipes with at least two ratings and an average of four stars or more.
 
 The results were measured with Qdrant 1.20.3. Your scores can differ in the second decimal.
 
