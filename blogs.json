@@ -1,5 +1,13 @@
 [
   {
+    "title": "Qdrant Is a Semantic Engine",
+    "date": "2027-01-18",
+    "url": "blogs/qdrant-is-a-semantic-engine.html",
+    "excerpt": "Search 48,606 real recipes with a plain sentence. Qdrant finds what people mean, even when none of the words match, and this post shows where that stops being enough.",
+    "image": "images/tiny/qdrant-is-a-semantic-engine.jpg",
+    "imageAlt": "Diagram of a recipe search. On a map, four questions each sit next to the recipe they mean: holiday in Bangkok by Thai beef curry, nursing a cold by flu remedy, dinner in Bombay by a rajma curry, and a feast from Marrakech by a Moroccan sandwich. Beside it, the share of 100 questions with a good recipe in the first three, among 48,606 recipes: 47 with the title and ingredients, and 61 with the cooks' own words added."
+  },
+  {
     "title": "One Command for a New Mac",
     "date": "2026-11-12",
     "url": "blogs/mac-setup.html",

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Search 48,606 real recipes with a plain sentence. Qdrant finds what people mean, even when none of the words match, and this post shows where that stops being enough." />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Sachin Frayne" />
+    <meta property="og:title" content="Qdrant Is a Semantic Engine" />
+    <meta property="og:description" content="Search 48,606 real recipes with a plain sentence. Qdrant finds what people mean, even when none of the words match, and this post shows where that stops being enough." />
+    <meta property="og:url" content="https://sachinfrayne.com/blogs/qdrant-is-a-semantic-engine.html" />
+    <meta property="og:image" content="https://sachinfrayne.com/images/qdrant-is-a-semantic-engine.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>Qdrant Is a Semantic Engine | Sachin Frayne</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link rel="stylesheet" href="../styles.css" />
+    <script data-goatcounter="https://sachinfrayne.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container site-header-inner">
+        <a class="site-name" href="../index.html">Sachin Frayne</a>
+        <a href="../index.html#writing">All posts</a>
+      </div>
+    </header>
+
+    <main class="post">
+      <article>
+        <header class="post-header">
+          <p class="post-meta">
+            <time datetime="2027-01-18">18 January 2027</time>
+          </p>
+          <h1>Qdrant Is a Semantic Engine</h1>
+          <p class="post-lede">People describe what they want in their own words. Qdrant can find it by what they mean, even when none of the words match. But being close in meaning is not the same as being right, so you will need more than meaning alone.</p>
+        </header>
+
+        <div class="post-body">
+          <img src="../images/qdrant-is-a-semantic-engine.jpg" alt="Diagram of a recipe search. On a map, four questions each sit next to the recipe they mean: holiday in Bangkok by Thai beef curry, nursing a cold by flu remedy, dinner in Bombay by a rajma curry, and a feast from Marrakech by a Moroccan sandwich. Beside it, the share of 100 questions with a good recipe in the first three, among 48,606 recipes: 47 with the title and ingredients, and 61 with the cooks' own words added." />
+
+          <h2>Try it on 48,606 recipes</h2>
+          <p>
+            Here are 48,606 recipes that people shared on Food.com, and a text box. These are real answers:
+          </p>
+          <table>
+            <thead>
+              <tr><th>Someone types</th><th>The first answer</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>a taste of that holiday in Bangkok</td><td>Thai style beef curry</td></tr>
+              <tr><td>I'm nursing a cold</td><td>Warm cough and flu remedy</td></tr>
+              <tr><td>dinner like in Bombay</td><td>To die for rajma curry</td></tr>
+              <tr><td>a feast from Marrakech</td><td>Moroccan style potato and egg sandwiches</td></tr>
+            </tbody>
+          </table>
+          <p>
+            Apart from little words such as "a" and "of", <strong>none of the words in these questions are in the recipe</strong>. Not in the title, the description, the ingredients, or the tags. The search knows that Bangkok is in Thailand, and that you nurse a cold with a remedy.
+          </p>
+          <p>
+            You can run the <a href="https://github.com/sachinfrayne/sachinfrayne.com/blob/main/guides/semantic-recipes.md">semantic search demo</a> yourself. You need Docker or Podman, and <a href="https://docs.astral.sh/uv/">uv</a>. Then it is one command:
+          </p>
+          <pre><code>uv run https://raw.githubusercontent.com/sachinfrayne/sachinfrayne.com/main/guides/semantic-recipes/semantic_recipes.py</code></pre>
+          <p>
+            It starts Qdrant, loads the recipes, and opens a page with a text box in your browser. The first run has a few things to download, so give it a minute or two. Then type whatever is on your mind.
+          </p>
+
+          <h2>How it works</h2>
+          <p>
+            An embedding model reads a piece of text and returns a list of numbers. The one used here, <a href="https://huggingface.co/BAAI/bge-small-en-v1.5"><code>bge-small-en-v1.5</code></a>, returns 384 of them. Think of them as a position on a map, where texts that mean similar things sit close together:
+          </p>
+          <table>
+            <thead>
+              <tr><th>Text</th><th>Compared with</th><th>Score</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>The film was great</td><td>I really enjoyed the movie</td><td>0.82</td></tr>
+              <tr><td>Are you going to eat that apple?</td><td>This pear is delicious</td><td>0.62</td></tr>
+              <tr><td>Are you going to eat that apple?</td><td>I bought a new Apple computer</td><td>0.59</td></tr>
+            </tbody>
+          </table>
+          <p>
+            The film sentences share only the word "the", and they are the closest. The apple you eat is a little closer to a pear than to an Apple computer. The model reads the whole sentence, not one word at a time.
+          </p>
+          <p>
+            So every recipe gets a position. A question gets one too, and the nearest recipes are the answer.
+          </p>
+
+          <h2>Why you need a search engine for this</h2>
+          <p>
+            The model only gives you positions. Something has to keep 48,606 of them, with their recipes, and find the nearest ones while a person waits. That is what Qdrant does:
+          </p>
+          <pre><code>POST /collections/semantic_recipes/points/query
+{
+  "query": [-0.016, -0.007, ...],
+  "limit": 3,
+  "with_payload": ["title"],
+  "params": { "exact": true }
+}
+
+Thai style beef curry (0.62)
+Chiang mai curry noodles kao soi (0.61)
+Crispy thai omlet (0.61)</code></pre>
+          <p>
+            On my laptop, Qdrant compared the question with all 48,606 recipes in about 4 milliseconds. That is what <code>exact</code> asks for. With millions of recipes you leave it out, and Qdrant uses its index instead. The index is a kind of road map between neighbors, so Qdrant only has to look at a small part of them, and may now and then miss a close one.
+          </p>
+          <p>
+            That is what makes Qdrant a semantic engine. The first two posts in this series covered <a href="qdrant-is-a-storage-engine.html">storing vectors</a> and <a href="qdrant-is-a-distribution-engine.html">spreading them over machines</a>. This one is about what they mean.
+          </p>
+
+          <h2>Better text gives better answers</h2>
+          <p>
+            The search can only find what the text says. So say what a thing is good for, not only what it is. The people who shared these recipes already did that. They wrote about sick days, football nights, and lunch boxes.
+          </p>
+          <p>
+            To see how much that helps, I searched twice: once with only the title and ingredients, and once with the cooks' own words and tags added. I used 100 questions, such as "breakfast I can grab as I run out the door". An AI model wrote the questions, and AI judges marked each answer as good or not, without knowing which search it came from.
+          </p>
+          <table>
+            <thead>
+              <tr><th>What the model read</th><th>Good recipe first</th><th>Good recipe in the first three</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Title and ingredients</td><td>27 of 100</td><td>47 of 100</td></tr>
+              <tr><td>With the cooks' own words</td><td>44 of 100</td><td>61 of 100</td></tr>
+            </tbody>
+          </table>
+          <p>
+            The model and the settings stayed the same. Only the text got better. And of the good answers it found, almost one in three shared no word with the question.
+          </p>
+
+          <h2>Where meaning stops</h2>
+          <p>
+            61 is also not 100. The same search gives these answers too:
+          </p>
+          <table>
+            <thead>
+              <tr><th>Someone types</th><th>The first answer</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>dinner without meat</td><td>Swiss steak without tomato</td></tr>
+              <tr><td>pasta without cheese</td><td>Easy no boil macaroni cheese</td></tr>
+              <tr><td>a recipe with fenugreek</td><td>Simply roasted fennel</td></tr>
+              <tr><td>my wifi is slow</td><td>Tavern cheese soup</td></tr>
+            </tbody>
+          </table>
+          <p>
+            Every one of them is close in meaning, or as close as it gets. None of them is right.
+          </p>
+          <ul>
+            <li><strong>It misses "without".</strong> "Dinner without meat" is still a sentence about dinner and meat, so it lands near the meat dishes. Being close can't express "must not".</li>
+            <li><strong>It doesn't look for exact words.</strong> 50 recipes use fenugreek, a spice. The first five answers are all fennel, a vegetable with a similar name. For a mood, close is fine. For one ingredient, a name, or a product code, it isn't.</li>
+            <li><strong>It always answers.</strong> There is always a nearest recipe, even for slow wifi. A minimum score doesn't solve it. "How do I fix my bicycle" finds an energy bar with 0.57, and "I don't mind standing at the stove, it relaxes me" finds a good stove top chicken and rice, also with 0.57.</li>
+          </ul>
+          <p>
+            You can't fix these by searching harder for meaning. They need something else next to it.
+          </p>
+
+          <h2>How to choose a model</h2>
+          <p>
+            This is one small model, and another one may suit your text better. Qdrant's guide, <a href="https://qdrant.tech/documentation/search-design/choose-embedding-model/">How to Choose an Embedding Model</a>, explains what to compare. <mark>[WAITING FOR THE JINGRA BENCHMARK: link and one sentence on what it found]</mark> Then try two or three on your own questions, because your data can give a different answer.
+          </p>
+
+          <h2>What comes next</h2>
+          <p>
+            Use meaning when people describe what they want. It finds things they could not have named. Just don't ask it to follow rules or match exact words.
+          </p>
+          <p>
+            Exact words are what the next post is about: Qdrant as a lexical engine, with the same recipes. It finds the fenugreek, and it has gaps of its own. After that, we put the two together.
+          </p>
+
+        </div>
+      </article>
+
+      <p class="post-footer-link"><a href="../index.html#writing">&larr; Back to all posts</a></p>
+    </main>
+  </body>
+</html>
