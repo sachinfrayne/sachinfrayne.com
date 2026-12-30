@@ -4,7 +4,7 @@ Each post completes the sentence **"Qdrant is a \_\_\_ engine."** The last one p
 
 Every engine before that gets two posts: a main post, and later a deep dive that goes further into the same part.
 
-**On this page:** [Published](#published) · [Next: the recipe story](#next-the-recipe-story) · [Planned](#planned) · [Other ideas](#other-ideas)
+**On this page:** [Published](#published) · [Next: the recipe story](#next-the-recipe-story) · [Planned](#planned) · [Other ideas](#other-ideas) · [Forwarding pages](#forwarding-pages)
 
 ## Published
 
@@ -91,3 +91,15 @@ A search can match brute force perfectly and still miss what people were looking
 You changed something and the score went up by two points. With 50 test questions, that can be chance. The post shows how to tell with a few lines of code, and how many questions you need. It helps with every engine post that says "test it on your own questions".
 
 **Needs first:** the jingra embedding benchmark.
+
+## Forwarding pages
+
+Each demo is called `<topic>-search`, and `blogs/<topic>-vector.html` forwards to the first post about it. Later demos, such as painting and people, follow the same pattern.
+
+| Address | Forwards to | Status |
+|---|---|---|
+| `blogs/movie-vector.html` | [Movie Search](blogs/movie-search.html) | Live |
+| `blogs/recipe-vector.html` | The first Recipe Search post | Create it together with that post |
+| `blogs/music-vector.html` | The first Music Search post | Create it together with that post |
+
+Never publish a forwarding page before its post, because it would lead to a missing page.
