@@ -8,6 +8,14 @@
     "imageAlt": "Diagram of a recipe search. On a map, four questions each sit next to the recipe they mean: holiday in Bangkok by Thai beef curry, nursing a cold by flu remedy, dinner in Bombay by a rajma curry, and a feast from Marrakech by a Moroccan sandwich. Beside it, the share of 100 questions with a good recipe in the first three, among 48,606 recipes: 47 with the title and ingredients, and 61 with the cooks' own words added."
   },
   {
+    "title": "A Blog With No Server and No Framework",
+    "date": "2026-12-30",
+    "url": "blogs/how-this-site-works.html",
+    "excerpt": "This site is a folder of HTML files, one JSON list, and a Python script of under 200 lines. How it works, what it replaced, and what I gave up.",
+    "image": "images/tiny/how-this-site-works.jpg",
+    "imageAlt": "A 1990s style desktop. A folder window holds blogs.json, templates, images, and build_index.py. The script has finished writing index.html, and a browser shows a starry home page that says 'Welcome to my web site!', with a counter reading zero lines of JavaScript."
+  },
+  {
     "title": "One Command for a New Mac",
     "date": "2026-11-12",
     "url": "blogs/mac-setup.html",
